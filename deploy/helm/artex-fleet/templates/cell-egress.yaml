@@ -1,0 +1,10 @@
+{{- if and (eq .Values.component "cell") .Values.cell.egressRouter .Values.cell.egressRouter.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cell-egress-cgroups
+  labels:
+    {{- include "fleet.labels" . | nindent 4 }}
+data:
+  egress-cgroups.nft: {{ .Files.Get "files/egress-cgroups.nft" | quote }}
+{{- end }}

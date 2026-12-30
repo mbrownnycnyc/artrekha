@@ -1,0 +1,9 @@
+{{- if .Values.namespace.create }}
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ include "artrekha.namespace" . }}
+  labels:
+    {{- include "artrekha.labels" . | nindent 4 }}
+    pod-security.kubernetes.io/enforce: restricted
+{{- end }}

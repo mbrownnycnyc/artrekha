@@ -1,0 +1,84 @@
+@startuml order-of-operations
+title Order of operations - one engagement in one ARTEX cell
+autonumber "<b>[00]"
+skinparam sequenceMessageAlign left
+skinparam responseMessageBelowArrow true
+
+actor "Operator" as OP
+actor "Approver" as AP
+participant "Control Plane\n(cell)" as CP
+participant "SpiderFoot\n(passive)" as SF
+participant "Cell Gateway\nnftables + DNS" as GW
+participant "ARTEX" as AX
+participant "Tyk -> Shim" as MCP
+participant "Argus" as AR
+participant "LiteLLM" as LL
+participant "Targets" as T
+
+== 0. Provision (once per engagement) ==
+OP -> OP : New-FleetCell.ps1 -Index N -CellId c (env, Tyk API def)
+OP -> OP : -RegisterKeys (Tyk key, LiteLLM virtual key)
+OP -> CP : compose up artex-c
+CP -> GW : signed LOCKDOWN (infra tuples only)
+GW -> GW : verify sig + sha (+ key pin), nft -c, apply
+note over GW : before this: base-cell.nft\n(loopback only, ARTEX cannot reach its DB)
+OP -> OP : pin PINNED_PUBKEY_SHA256, recreate gateway
+
+== 1. Authorized scope and passive OSINT ==
+OP -> CP : PUT /scope (RoE roots, excluded, ports, TTL)
+OP -> CP : POST /spiderfoot/scan {target root}
+CP -> SF : startscan usecase=passive\n(target must be under declared roots)
+SF --> CP : scan id
+...SpiderFoot runs against public sources only...
+OP -> SF : MANUAL review of raw results (SpiderFoot UI, loopback)
+OP -> CP : POST /spiderfoot/connect (pull /scaneventresultexport)
+CP -> CP : normalize, Gate 1 (scope/CDN/bogon), Gate 2 (sources, freshness, FP)
+OP -> CP : corroborate DNS, acknowledge WARNs, review quarantine
+
+== 2. Approval ==
+CP --> AP : candidate policy: diff, tuples, hash H
+AP -> CP : POST /gates/approve {expectedPolicyHash: H, rationale}
+CP -> CP : SoD (approver != lastScopeModifiedBy),\nrender == H, Ed25519 sign, TTL
+CP -> GW : active.nft + .sha256 + .sig, active-dns.conf
+GW -> GW : verify + atomic apply => ENFORCING
+
+== 3. Enumeration and testing ==
+OP -> AX : create task (goal, scope roots; target_gate off by default)
+CP -> AX : enforcer: push signed hosts/IPs to task scope
+loop planner / worker rounds
+  AX -> LL : plan / act (virtual key, budget)
+  AX -> GW : DNS lookup
+  alt signed name
+    GW --> AX : pinned IP
+    AX -> T : tool traffic (via MITM evidence proxy)
+    note right of GW : OUTPUT: tuple in signed set => accept
+  else not signed
+    GW --> AX : NXDOMAIN / packet dropped (ARTREKHA_DENY)
+  end
+  opt agent needs public knowledge
+    AX -> MCP : research_cve / research_fetch
+    MCP -> AR : GET (HTTPS, allowlist, SSRF-pinned)
+    AR --> AX : text preview
+  end
+  opt agent finds something new
+    AX -> MCP : osint_submit_candidate {host, reason}
+    MCP -> CP : POST /review/candidates (submitter)
+    CP --> AX : queued, NOT in scope
+  end
+  CP -> AX : enforcer poll: target requests, drift report
+end
+
+== 4. Scope change mid-engagement ==
+OP -> CP : promote candidate (draft widened, OP = modifier)
+CP -> SF : passive scan on the promoted host
+... back to steps 1-2: Gates, then a DIFFERENT approver signs ...
+
+== 5. Close ==
+alt TTL expires
+  CP -> GW : signed LOCKDOWN
+else operator ends
+  OP -> CP : POST /nftables/lockdown
+end
+OP -> AX : GET /api/report (findings, evidence, coverage gaps) + export evidence
+AX -> AX : extract lessons from the closed task
+@enduml

@@ -1,0 +1,395 @@
+{{- if eq .Values.component "shared" }}
+{{- $s := .Values.shared }}
+{{- include "fleet.required" (dict "name" "fixedIps.litellm" "value" .Values.fixedIps.litellm) }}
+{{- include "fleet.required" (dict "name" "fixedIps.tyk" "value" .Values.fixedIps.tyk) }}
+{{- include "fleet.required" (dict "name" "images.controlPlane" "value" .Values.images.controlPlane) }}
+{{- $bundledSf := ne ($s.spiderfootMode | default "bundled") "external" }}
+{{- if $bundledSf }}
+{{- include "fleet.required" (dict "name" "images.spiderfoot" "value" .Values.images.spiderfoot) }}
+{{- end }}
+{{- include "fleet.required" (dict "name" "shared.llmWorkerModel" "value" $s.llmWorkerModel) }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: shared-secrets
+  labels:
+    {{- include "fleet.labels" . | nindent 4 }}
+type: Opaque
+stringData:
+  LITELLM_MASTER_KEY: {{ required "shared.litellmMasterKey" $s.litellmMasterKey | quote }}
+  LITELLM_DB_PASSWORD: {{ required "shared.litellmDbPassword" $s.litellmDbPassword | quote }}
+  DATABASE_URL: {{ printf "postgresql://litellm:%s@litellm-db:5432/litellm" $s.litellmDbPassword | quote }}
+  # LiteLLM upstream chosen in the setup wizard (see files/litellm-config.yaml).
+  LLM_API_BASE: {{ $s.llmApiBase | default "" | quote }}
+  LLM_API_KEY: {{ $s.llmApiKey | default "" | quote }}
+  LLM_WORKER_MODEL: {{ $s.llmWorkerModel | quote }}
+  LLM_PLANNER_MODEL: {{ $s.llmPlannerModel | default $s.llmWorkerModel | quote }}
+  LLM_FAST_MODEL: {{ $s.llmFastModel | default $s.llmWorkerModel | quote }}
+  TYK_GW_SECRET: {{ required "shared.tykGwSecret" $s.tykGwSecret | quote }}
+  TYK_GW_STORAGE_PASSWORD: {{ required "shared.tykRedisPassword" $s.tykRedisPassword | quote }}
+  SPIDERFOOT_ADMIN_USER: {{ $s.spiderfootUser | quote }}
+  SPIDERFOOT_ADMIN_PASSWORD: {{ $s.spiderfootPassword | quote }}
+  PRIVATE_LLM_MODEL: {{ $s.privateLlmModel | quote }}
+  PRIVATE_LLM_BASE_URL: {{ $s.privateLlmBaseUrl | quote }}
+  PRIVATE_LLM_API_KEY: {{ $s.privateLlmApiKey | quote }}
+---
+# Per-cell MCP routes. Holds each shim's internal token, so it is a Secret, not a ConfigMap.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: tyk-apps
+  labels:
+    {{- include "fleet.labels" . | nindent 4 }}
+type: Opaque
+stringData:
+  {{- $tpl := .Files.Get "files/tyk-mcp-api.template.json" }}
+  {{- range $s.cells }}
+  mcp-{{ .id }}.json: {{ $tpl | replace "__CELL_ID__" .id | replace "__SHIM_URL__" (printf "http://osint-shim.artex-%s.svc.cluster.local:8792" .id) | replace "__SHIM_TOKEN__" .shimToken | quote }}
+  {{- end }}
+  placeholder.txt: "keeps the volume non-empty"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: shared-config
+  labels:
+    {{- include "fleet.labels" . | nindent 4 }}
+data:
+  litellm-config.yaml: {{ .Files.Get "files/litellm-config.yaml" | quote }}
+  artex_steer.py: {{ .Files.Get "files/artex_steer.py" | quote }}
+  tyk.conf: {{ .Files.Get "files/tyk.conf" | quote }}
+---
+{{ include "fleet.pvc" (dict "root" . "name" "litellm-db" "size" "5Gi") }}
+---
+{{ include "fleet.pvc" (dict "root" . "name" "tyk-redis" "size" "1Gi") }}
+---
+{{- if $bundledSf }}
+{{ include "fleet.pvc" (dict "root" . "name" "spiderfoot" "size" "10Gi") }}
+{{- end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: litellm-db
+  labels:
+    {{- include "fleet.labels" . | nindent 4 }}
+    app: litellm-db
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: litellm-db } }
+  template:
+    metadata: { labels: { app: litellm-db, app.kubernetes.io/part-of: artrekha } }
+    spec:
+      {{- include "fleet.pullSecrets" . | nindent 6 }}
+      containers:
+        - name: postgres
+          image: {{ .Values.images.postgres }}
+          env:
+            - { name: POSTGRES_USER, value: litellm }
+            - { name: POSTGRES_DB, value: litellm }
+            - { name: PGDATA, value: /var/lib/postgresql/data/pgdata }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: shared-secrets, key: LITELLM_DB_PASSWORD } }
+          readinessProbe:
+            exec: { command: ["pg_isready", "-U", "litellm", "-d", "litellm"] }
+            periodSeconds: 5
+          volumeMounts: [{ name: data, mountPath: /var/lib/postgresql/data }]
+      volumes: [{ name: data, persistentVolumeClaim: { claimName: litellm-db } }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: litellm-db
+  labels:
+    {{- include "fleet.labels" . | nindent 4 }}
+spec:
+  selector: { app: litellm-db }
+  ports: [{ port: 5432, targetPort: 5432 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: litellm
+  labels:
+    {{- include "fleet.labels" . | nindent 4 }}
+    app: litellm
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: litellm } }
+  template:
+    metadata:
+      labels: { app: litellm, app.kubernetes.io/part-of: artrekha }
+      annotations:
+        checksum/config: {{ .Files.Get "files/litellm-config.yaml" | sha256sum }}
+        checksum/steer: {{ .Files.Get "files/artex_steer.py" | sha256sum }}
+    spec:
+      {{- include "fleet.pullSecrets" . | nindent 6 }}
+      containers:
+        - name: litellm
+          image: {{ .Values.images.litellm }}
+          args: ["--config", "/app/config.yaml", "--port", "4000"]
+          env:
+            - { name: STORE_MODEL_IN_DB, value: "False" }
+            - { name: PYTHONPATH, value: /app }
+            - { name: ARTEX_STEER_MODE, value: {{ .Values.shared.steerMode | default "enforce" | quote }} }
+            - { name: ARTEX_STEER_EVENT_SINKS, value: {{ .Values.shared.steerEventSinks | default "" | quote }} }
+            - { name: ARTEX_STEER_PROTECTED_VALUES, valueFrom: { secretKeyRef: { name: shared-secrets, key: LITELLM_MASTER_KEY } } }
+          envFrom:
+            - secretRef: { name: shared-secrets }
+          ports: [{ containerPort: 4000 }]
+          readinessProbe:
+            httpGet: { path: /health/liveliness, port: 4000 }
+            periodSeconds: 10
+          securityContext: {{- include "fleet.hardened" . | nindent 12 }}
+          volumeMounts:
+            - { name: config, mountPath: /app/config.yaml, subPath: litellm-config.yaml }
+            - { name: config, mountPath: /app/artex_steer.py, subPath: artex_steer.py }
+      volumes: [{ name: config, configMap: { name: shared-config } }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: litellm
+  labels:
+    {{- include "fleet.labels" . | nindent 4 }}
+spec:
+  # Fixed: cell pods reach LiteLLM by IP only.
+  clusterIP: {{ .Values.fixedIps.litellm }}
+  selector: { app: litellm }
+  ports: [{ name: http, port: 4000, targetPort: 4000 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tyk-redis
+  labels:
+    {{- include "fleet.labels" . | nindent 4 }}
+    app: tyk-redis
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: tyk-redis } }
+  template:
+    metadata: { labels: { app: tyk-redis, app.kubernetes.io/part-of: artrekha } }
+    spec:
+      {{- include "fleet.pullSecrets" . | nindent 6 }}
+      containers:
+        - name: redis
+          image: {{ .Values.images.redis }}
+          command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$REDIS_PASSWORD\""]
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom: { secretKeyRef: { name: shared-secrets, key: TYK_GW_STORAGE_PASSWORD } }
+          volumeMounts: [{ name: data, mountPath: /data }]
+      volumes: [{ name: data, persistentVolumeClaim: { claimName: tyk-redis } }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: tyk-redis
+  labels:
+    {{- include "fleet.labels" . | nindent 4 }}
+spec:
+  selector: { app: tyk-redis }
+  ports: [{ port: 6379, targetPort: 6379 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tyk-gateway
+  labels:
+    {{- include "fleet.labels" . | nindent 4 }}
+    app: tyk-gateway
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: tyk-gateway } }
+  template:
+    metadata:
+      labels: { app: tyk-gateway, app.kubernetes.io/part-of: artrekha }
+      annotations: { checksum/apps: {{ toJson $s.cells | sha256sum }} }
+    spec:
+      {{- include "fleet.pullSecrets" . | nindent 6 }}
+      containers:
+        - name: tyk
+          image: {{ .Values.images.tyk }}
+          env:
+            - name: TYK_GW_SECRET
+              valueFrom: { secretKeyRef: { name: shared-secrets, key: TYK_GW_SECRET } }
+            - name: TYK_GW_STORAGE_PASSWORD
+              valueFrom: { secretKeyRef: { name: shared-secrets, key: TYK_GW_STORAGE_PASSWORD } }
+          ports: [{ containerPort: 8080 }, { containerPort: 9696 }]
+          securityContext: {{- include "fleet.hardened" . | nindent 12 }}
+          volumeMounts:
+            - { name: config, mountPath: /opt/tyk-gateway/tyk.conf, subPath: tyk.conf }
+            - { name: apps, mountPath: /opt/tyk-gateway/apps, readOnly: true }
+      volumes:
+        - { name: config, configMap: { name: shared-config } }
+        - { name: apps, secret: { secretName: tyk-apps } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: tyk-gateway
+  labels:
+    {{- include "fleet.labels" . | nindent 4 }}
+spec:
+  # Fixed: cell pods reach the MCP gateway by IP only. The control API is NOT on this Service.
+  clusterIP: {{ .Values.fixedIps.tyk }}
+  selector: { app: tyk-gateway }
+  ports: [{ name: mcp, port: 8080, targetPort: 8080 }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: tyk-control
+  labels:
+    {{- include "fleet.labels" . | nindent 4 }}
+spec:
+  selector: { app: tyk-gateway }
+  ports: [{ name: control, port: 9696, targetPort: 9696 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: research-broker
+  labels:
+    {{- include "fleet.labels" . | nindent 4 }}
+    app: research-broker
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: research-broker } }
+  template:
+    metadata: { labels: { app: research-broker, app.kubernetes.io/part-of: artrekha } }
+    spec:
+      {{- include "fleet.pullSecrets" . | nindent 6 }}
+      containers:
+        - name: broker
+          image: {{ .Values.images.controlPlane }}
+          command: ["node", "server/dist/brokerMain.js"]
+          env:
+            - { name: RESEARCH_BROKER_PORT, value: "8791" }
+            - { name: RESEARCH_BROKER_ALLOW_DOMAINS, value: {{ $s.researchAllowDomains | quote }} }
+            - { name: DATA_DIR, value: /tmp/broker-data }
+            - { name: ARTREKHA_SETUP_WIZARD, value: "off" }
+          ports: [{ containerPort: 8791 }]
+          securityContext:
+            {{- include "fleet.hardened" . | nindent 12 }}
+            readOnlyRootFilesystem: true
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: { sizeLimit: 64Mi } }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: research-broker
+  labels:
+    {{- include "fleet.labels" . | nindent 4 }}
+spec:
+  selector: { app: research-broker }
+  ports: [{ port: 8791, targetPort: 8791 }]
+---
+{{- if $bundledSf }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: spiderfoot
+  labels:
+    {{- include "fleet.labels" . | nindent 4 }}
+    app: spiderfoot
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: spiderfoot } }
+  template:
+    metadata: { labels: { app: spiderfoot, app.kubernetes.io/part-of: artrekha } }
+    spec:
+      {{- include "fleet.pullSecrets" . | nindent 6 }}
+      securityContext: { fsGroup: 10001, runAsUser: 10001, runAsNonRoot: true }
+      containers:
+        - name: spiderfoot
+          image: {{ .Values.images.spiderfoot }}
+          envFrom:
+            - secretRef: { name: shared-secrets }
+          ports: [{ containerPort: 5001 }]
+          securityContext: {{- include "fleet.hardened" . | nindent 12 }}
+          volumeMounts: [{ name: data, mountPath: /var/lib/spiderfoot }]
+      volumes: [{ name: data, persistentVolumeClaim: { claimName: spiderfoot } }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: spiderfoot
+  labels:
+    {{- include "fleet.labels" . | nindent 4 }}
+spec:
+  selector: { app: spiderfoot }
+  ports: [{ port: 5001, targetPort: 5001 }]
+{{- end }}
+---
+# Admin helper the setup wizard execs into (register-cell). The only pod allowed to reach the
+# LiteLLM admin API with the master key and the Tyk control API.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fleet-tool
+  labels:
+    {{- include "fleet.labels" . | nindent 4 }}
+    app: fleet-tool
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: fleet-tool } }
+  template:
+    metadata: { labels: { app: fleet-tool, app.kubernetes.io/part-of: artrekha } }
+    spec:
+      {{- include "fleet.pullSecrets" . | nindent 6 }}
+      containers:
+        - name: fleet-tool
+          image: {{ .Values.images.controlPlane }}
+          command: ["node", "server/dist/fleetToolMain.js", "idle"]
+          env:
+            - { name: ARTREKHA_SETUP_WIZARD, value: "off" }
+            - { name: LITELLM_ADMIN_URL, value: "http://litellm:4000" }
+            - { name: TYK_ADMIN_URL, value: "http://tyk-control:9696" }
+            - name: LITELLM_MASTER_KEY
+              valueFrom: { secretKeyRef: { name: shared-secrets, key: LITELLM_MASTER_KEY } }
+            - name: TYK_GW_SECRET
+              valueFrom: { secretKeyRef: { name: shared-secrets, key: TYK_GW_SECRET } }
+          resources: { limits: { memory: 128Mi, cpu: 250m } }
+          securityContext:
+            {{- include "fleet.hardened" . | nindent 12 }}
+            readOnlyRootFilesystem: true
+---
+# Ingress into the shared namespace: cells reach LiteLLM and Tyk MCP; cell control planes and
+# shims reach Argus and SpiderFoot; only fleet-tool reaches the Tyk control API. (Enforced only
+# if the CNI implements NetworkPolicy; the cell firewall does not depend on it.)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: shared-ingress
+  labels:
+    {{- include "fleet.labels" . | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress"]
+  ingress:
+    - from: [{ podSelector: {} }]
+      ports: [{ port: 5432 }, { port: 6379 }, { port: 4000 }]
+    - from: [{ namespaceSelector: { matchLabels: { artrekha.io/cell: "true" } } }]
+      ports: [{ port: 4000 }, { port: 8080 }, { port: 8791 }, { port: 5001 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: tyk-control-only-fleet-tool
+  labels:
+    {{- include "fleet.labels" . | nindent 4 }}
+spec:
+  podSelector: { matchLabels: { app: tyk-gateway } }
+  policyTypes: ["Ingress"]
+  ingress:
+    - from: [{ namespaceSelector: { matchLabels: { artrekha.io/cell: "true" } } }]
+      ports: [{ port: 8080 }]
+    - from: [{ podSelector: { matchLabels: { app: fleet-tool } } }]
+      ports: [{ port: 9696 }]
+{{- end }}

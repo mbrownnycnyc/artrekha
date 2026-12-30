@@ -1,0 +1,58 @@
+@startuml c4-3-deployment
+!include <C4/C4_Deployment>
+
+title ARTEX Fleet - Deployment and Network Zones (C4 deployment view, Docker host)
+
+Deployment_Node(host, "Linux Docker host", "nftables, Docker Engine") {
+
+  Deployment_Node(wan, "artrekha_wan (bridge, Internet)", "egress for shared services only") {
+    Container(litellm_w, "LiteLLM", "172.31.10.10 on artrekha_llm")
+    Container(argus_w, "Argus", "172.31.20.10 on artrekha_research")
+    Container(sf_w, "SpiderFoot", "172.31.20.30 on artrekha_research")
+  }
+
+  Deployment_Node(llm, "artrekha_llm (internal) 172.31.10.0/24", "cells -> LiteLLM") {
+    Container(llm_gw, "cell gateways", "172.31.10.(100+N)")
+  }
+
+  Deployment_Node(mcp, "artrekha_mcp (internal) 10.77.0.0/16", "cells -> Tyk -> shims") {
+    Container(tyk_n, "Tyk", "10.77.0.10:8080 (control API :9696 not admitted)")
+    Container(mcp_gw, "cell gateways", "10.77.1.N")
+    Container(mcp_shim, "osint-shims", "10.77.2.N")
+  }
+
+  Deployment_Node(research, "artrekha_research (internal) 172.31.20.0/24", "shims/control planes -> Argus, SpiderFoot") {
+    Container(cp_r, "cell control planes", "172.31.20.(100+N)")
+    Container(console_r, "fleet console", "dynamic")
+  }
+
+  Deployment_Node(cellN, "Cell N (compose project artex-cell-N)", "per-engagement isolation") {
+    Deployment_Node(netns, "cell-gateway network namespace", "nftables inet artrekha: OUTPUT policy drop, IPv6 off") {
+      Container(gw_c, "cell-gateway", "NET_ADMIN only")
+      Container(dns_c, "cell-dns", "127.0.0.1:53")
+      Container(artex_c, "ARTEX", "no NET_ADMIN, no NET_RAW")
+    }
+    Deployment_Node(svc, "cell_svc (internal) 172.28.N.0/24", "") {
+      Container(cp_c, "control plane", "172.28.N.20 (only /32 admitted to :8787)")
+    }
+    Deployment_Node(db, "cell_db (internal) 172.27.N.0/24", "") {
+      Container(db_c, "artex-db", "172.27.N.10:5432")
+    }
+    Deployment_Node(cwan, "cell_wan (bridge) 172.29.N.0/24", "default route for target egress") {
+      Container(pub, "published ports", "127.0.0.1:187NN -> :8787")
+    }
+  }
+}
+
+Deployment_Node(targets, "Authorized targets", "signed tuples")
+
+Rel(artex_c, gw_c, "every socket = local OUTPUT of the gateway netns")
+Rel(gw_c, targets, "signed (ip . proto . port) only", "via cell_wan")
+Rel(gw_c, litellm_w, "172.31.10.10:4000 (infra)")
+Rel(gw_c, tyk_n, "10.77.0.10:8080 (infra)")
+Rel(gw_c, db_c, "172.27.N.10:5432 (infra)")
+Rel(tyk_n, mcp_shim, "/mcp/<cellId>/")
+Rel(mcp_shim, cp_r, "submitter")
+Rel(mcp_shim, argus_w, "/fetch")
+Rel(cp_c, gw_c, "signed policy volume")
+@enduml

@@ -1,0 +1,44 @@
+# HexStrike AI MCP server overlay for ARTEX cells. Opt-in: include with -f only when
+# CELL_HEXSTRIKE_ENABLED=true (the wizard adds it to the cell's compose command).
+#
+# HexStrike is a Level 0 Kit (MCP tool server, no own planner): it exposes ~150 MCP
+# functions covering ~90 offensive tools. ARTEX's planner calls them through its native
+# MCP client, so every invocation goes through the safety stack (intercept, scope gate,
+# budget, nftables enforcement).
+#
+# network_mode: service:cell-gateway ensures all HexStrike tool traffic hits the signed
+# nftables OUTPUT hook. HexStrike has no NET_ADMIN, no NET_RAW.
+#
+#   docker compose -p artex-cell-01 --env-file cells/cell-01.env \
+#     -f cell/compose.cell.yml -f cell/compose.hexstrike.yml up -d --build
+
+services:
+  hexstrike:
+    security_opt:
+      - "no-new-privileges:true"
+    restart: unless-stopped
+    image: ${HEXSTRIKE_IMAGE:-ghcr.io/hexstrike/hexstrike-ai:latest}
+    network_mode: "service:cell-gateway"
+    depends_on:
+      cell-gateway:
+        condition: service_healthy
+    cap_drop: [ALL, NET_RAW, MKNOD, AUDIT_WRITE, SETFCAP]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=256m
+    mem_limit: ${HEXSTRIKE_MEM_LIMIT:-1g}
+    cpus: ${HEXSTRIKE_CPUS:-2.0}
+    environment:
+      HEXSTRIKE_MCP_PORT: "${HEXSTRIKE_MCP_PORT:-8793}"
+      HEXSTRIKE_MCP_HOST: "127.0.0.1"
+      # Tool allow-list: the operator restricts which of HexStrike's ~150 functions are
+      # available. Empty = all enabled (filtered further by ARTEX intercept rules).
+      HEXSTRIKE_TOOL_ALLOWLIST: "${HEXSTRIKE_TOOL_ALLOWLIST:-}"
+      # Token for ARTEX -> HexStrike calls (set by the bootstrap script).
+      HEXSTRIKE_AUTH_TOKEN: "${HEXSTRIKE_AUTH_TOKEN:?set HEXSTRIKE_AUTH_TOKEN}"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:${HEXSTRIKE_MCP_PORT:-8793}/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s

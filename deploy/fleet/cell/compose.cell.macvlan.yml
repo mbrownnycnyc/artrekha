@@ -1,0 +1,34 @@
+# Compose overlay: attach a cell's gateway and control plane directly to an external
+# host macvlan VLAN network (e.g., vlan10) instead of local cell_wan / cell_console bridges.
+# Requires Docker Compose v2.24+ (!reset / !override).
+services:
+  cell-gateway:
+    ports: !reset []
+    networks: !override
+      cell_macvlan:
+        ipv4_address: ${CELL_GW_MACVLAN_IP:?set CELL_GW_MACVLAN_IP}
+      cell_svc:
+        ipv4_address: ${CELL_GW_SVC_IP:?}
+      cell_db:
+        ipv4_address: ${CELL_GW_DB_IP:?}
+      artrekha_llm:
+        ipv4_address: ${CELL_GW_LLM_IP:?}
+      artrekha_mcp:
+        ipv4_address: ${CELL_GW_MCP_IP:?}
+
+  control-plane:
+    ports: !reset []
+    dns:
+      - ${CELL_MACVLAN_DNS:-192.0.2.1}
+    networks: !override
+      cell_macvlan:
+        ipv4_address: ${CELL_CP_MACVLAN_IP:?set CELL_CP_MACVLAN_IP}
+      cell_svc:
+        ipv4_address: ${CELL_CP_SVC_IP:?}
+      artrekha_research:
+        ipv4_address: ${CELL_CP_RESEARCH_IP:?}
+
+networks:
+  cell_macvlan:
+    name: ${CELL_MACVLAN_NETWORK:?set CELL_MACVLAN_NETWORK}
+    external: true

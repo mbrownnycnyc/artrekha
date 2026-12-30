@@ -1,0 +1,62 @@
+# LiteLLM gateway for the ARTEX fleet. Cells never hold provider keys: each cell gets a
+# LiteLLM VIRTUAL key (per-cell budget, rate limit, model allowlist, spend log).
+#   POST /key/generate {"key_alias":"cell-01","models":["artex-worker","artex-planner"],"max_budget":50,"budget_duration":"30d","rpm_limit":60}
+
+#
+# The upstream is whatever the setup wizard configured: Anthropic, OpenAI, or any OpenAI-compatible
+# server. LLM_*_MODEL are LiteLLM model strings (anthropic/<id> or openai/<id>), LLM_API_BASE is the
+# provider endpoint, and LLM_API_KEY is the credential that provider's authentication requires.
+
+model_list:
+  - model_name: artex-planner
+    litellm_params:
+      model: os.environ/LLM_PLANNER_MODEL
+      api_base: os.environ/LLM_API_BASE
+      api_key: os.environ/LLM_API_KEY
+  - model_name: artex-worker
+    litellm_params:
+      model: os.environ/LLM_WORKER_MODEL
+      api_base: os.environ/LLM_API_BASE
+      api_key: os.environ/LLM_API_KEY
+  - model_name: artex-fast
+    litellm_params:
+      model: os.environ/LLM_FAST_MODEL
+      api_base: os.environ/LLM_API_BASE
+      api_key: os.environ/LLM_API_KEY
+
+  # Private / self-hosted model (OpenAI-compatible, e.g. vLLM). Select it per cell when the
+  # OPSEC plan keeps target data in-house. PRIVATE_LLM_MODEL like openai/<served-model-name>.
+  - model_name: artex-private
+    litellm_params:
+      model: os.environ/PRIVATE_LLM_MODEL
+      api_base: os.environ/PRIVATE_LLM_BASE_URL
+      api_key: os.environ/PRIVATE_LLM_API_KEY
+
+litellm_settings:
+  drop_params: true
+  # ARTEX steering guardrail (artex_steer.py, mounted next to this file): scans every tool
+  # result for prompt injection, fake-flag / exercise-complete lures, sponge and tarpit output,
+  # and blocks this cell's own key leaving in a tool call. ARTEX_STEER_MODE=off|audit|enforce.
+  callbacks: artex_steer.proxy_handler_instance
+  # Do not log prompts/responses to third-party callbacks: tool output contains target data.
+  turn_off_message_logging: true
+
+router_settings:
+  # Refusal-retry: when the primary model returns a content-policy refusal, automatically
+  # retry through the artex-private fallback model (if configured). LiteLLM maps HTTP 400
+  # with "content_policy" or HTTP 451 to ContentPolicyViolationError.
+  retry_policy:
+    ContentPolicyViolationError: 2    # retry up to 2 times
+  fallbacks:
+    - artex-planner: [artex-private]
+    - artex-worker:  [artex-private]
+    - artex-fast:    [artex-private]
+  # After 1 consecutive failure, cool down the deployment for 10s before retrying.
+  allowed_fails: 1
+  cooldown_time: 10
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL
+  # Reject requests that do not carry a virtual key.
+  allow_requests_on_db_unavailable: false

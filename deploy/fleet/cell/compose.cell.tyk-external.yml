@@ -1,0 +1,25 @@
+# External Tyk (setup wizard: API proxy > External). Layered on compose.cell.yml.
+#
+# The operator's Tyk cannot join artrekha_mcp, so this cell's MCP shim is published on the
+# Docker host address that Tyk reaches (SHIM_PUBLISH_IP:SHIM_PUBLISH_PORT). The shim still
+# answers only requests carrying this cell's shim token, which Tyk injects after it has checked
+# the cell's own key, rate limit and JSON-RPC allowlist.
+#
+# Port publishing needs a non-internal network. shim_ingress has IP masquerading off, so the
+# shim gets inbound published traffic but no NAT route to the Internet.
+#
+# The cell firewall admits the external gateway through CELL_TYK_ENDPOINT (ip:proto:port),
+# which compose.cell.yml reads in CELL_INFRA_ENDPOINTS.
+
+services:
+  osint-shim:
+    ports:
+      - "${SHIM_PUBLISH_IP:?set SHIM_PUBLISH_IP}:${SHIM_PUBLISH_PORT:?set SHIM_PUBLISH_PORT}:8792"
+    networks:
+      shim_ingress:
+
+networks:
+  shim_ingress:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: "false"

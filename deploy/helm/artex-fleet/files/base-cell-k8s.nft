@@ -1,0 +1,27 @@
+#!/usr/sbin/nft -f
+# ARTEX cell boot baseline on Kubernetes (before the first signed policy arrives via ConfigMap).
+# Same as deploy/fleet/cell/base-cell.nft, plus INPUT tcp/8799 so the control plane can read the
+# gateway status endpoint while the cell is still fail-closed. Nothing else gets in or out.
+
+table inet artrekha {}
+flush table inet artrekha
+delete table inet artrekha
+
+table inet artrekha {
+  chain output {
+    type filter hook output priority 0; policy drop;
+    oif "lo" accept
+    ct state established,related accept
+    counter log prefix "ARTREKHA_BOOT_DENY: " drop
+  }
+  chain input {
+    type filter hook input priority 0; policy drop;
+    iif "lo" accept
+    ct state established,related accept
+    tcp dport 8799 counter accept comment "gateway-status"
+    counter drop
+  }
+  chain forward {
+    type filter hook forward priority 0; policy drop;
+  }
+}

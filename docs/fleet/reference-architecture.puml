@@ -1,0 +1,84 @@
+@startuml reference-architecture
+title ARTEX Fleet - Reference Architecture: where each scope control lives (lowest layer first)
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam defaultFontName Inter
+skinparam rectangle {
+  BorderColor #475569
+  RoundCorner 4
+}
+left to right direction
+
+rectangle "HUMAN AUTHORITY" as human #FEF3C7 {
+  rectangle "Client RoE\n(written scope)" as roe
+  rectangle "Operator\nreview queue -> scope draft" as op
+  rectangle "Approver (!= modifier)\nGate 3 Ed25519 sign + TTL" as appr
+}
+
+rectangle "DISCOVERY (produces CANDIDATES only)" as disc #E0F2FE {
+  rectangle "SpiderFoot\nuse case = passive\ntarget must be under declared roots" as sf
+  rectangle "Normalizer\nblob strip, dedupe" as norm
+  rectangle "Gate 1  scope / CDN ASN / bogon / ports" as g1
+  rectangle "Gate 2  corroboration / freshness / FP\n+ live DNS check" as g2
+  rectangle "Agent reports\n(osint_submit_candidate via Tyk)" as agentc
+  rectangle "Enforcer harvest\n(refused hosts)" as harvest
+}
+
+rectangle "SIGNED POLICY ARTIFACTS" as art #DCFCE7 {
+  rectangle "active.nft  (cell, OUTPUT hook)\n+ .sha256 + .sig" as nft
+  rectangle "active-dns.conf\nhost-record pins, NXDOMAIN sink" as dnsconf
+  rectangle "Canonical manifest\n(hashes, token budget)" as manifest
+}
+
+rectangle "ENFORCEMENT  (authoritative at L2-L4 + DNS)" as enf #FEE2E2 {
+  rectangle "L2  per-cell bridges\nINPUT: control plane /32 + publish gw only" as l2
+  rectangle "L3/L4  nftables OUTPUT policy drop\ninfra tuples -> deny RFC1918/metadata -> signed tuples\nIPv6 dropped, no NET_RAW" as l34
+  rectangle "Integrity  Ed25519 + sha256 + key pin\nfail-closed baseline (loopback only)" as integ
+  rectangle "DNS  dnsmasq 127.0.0.1, no upstream" as dnsenf
+  rectangle "Time  TTL -> signed LOCKDOWN" as ttl
+}
+
+rectangle "L7 DEFENSE IN DEPTH (advisory or per-channel)" as l7 #EDE9FE {
+  rectangle "Tyk  MCP edge\nkey, quota, JSON-RPC + tool allowlist" as tyk
+  rectangle "Argus  HTTPS GET only\nDNS-pinned, SSRF, domain allowlist" as argus
+  rectangle "ARTEX enforcer\nscope push, target decisions, drift" as enforcer
+  rectangle "ARTEX intercept rules\nargv deny/ask, budgets, noise governor" as artexi
+}
+
+rectangle "ARTEX CELL (plans AND executes)" as cell #F1F5F9 {
+  rectangle "Planner / workers\nBash, nmap -sT, nuclei, httpx, ffuf, sqlmap, Playwright" as artex
+  rectangle "MITM evidence proxy :8788\nfinding <-> traffic binding" as mitm
+}
+
+roe --> op
+sf --> norm
+norm --> g1
+g1 --> g2
+agentc --> op
+harvest --> op
+op --> g1 : draft scope\n(widened)
+g2 --> appr : candidate policy\n+ diff + hash
+appr --> nft
+appr --> dnsconf
+appr --> manifest
+nft --> integ
+integ --> l34
+dnsconf --> dnsenf
+ttl --> l34
+artex --> mitm
+mitm --> l34 : every socket
+artex --> dnsenf : every lookup
+l34 --> l2
+artex --> tyk : MCP
+tyk --> argus : research
+tyk --> agentc
+enforcer --> artex : target requests,\ntask scope
+nft ..> enforcer : signed set
+
+legend right
+  Only the human column can widen scope.
+  Discovery produces candidates; nothing in it is reachable until signed.
+  Red = authoritative and unbypassable from inside the cell.
+  Purple = narrows further or gives the agent clear refusals; never widens.
+endlegend
+@enduml

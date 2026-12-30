@@ -1,0 +1,291 @@
+# One ARTEX CELL = one engagement = one compose project. Fully separate networks,
+# volumes, database, signing key, control plane and audit trail per engagement.
+#
+#   pwsh deploy/fleet/New-FleetCell.ps1 -Index 1 -CellId cell-01      # writes cells/cell-01.env + Tyk API def
+#   docker compose -p artex-cell-01 --env-file cells/cell-01.env -f cell/compose.cell.yml up -d --build
+#
+# Enforcement model (lowest layer first):
+#   L3/L4  ARTEX shares cell-gateway's network namespace (network_mode: service:cell-gateway).
+#          Every socket ARTEX, its Bash children, nmap, nuclei or bbot open hits the gateway's
+#          nftables OUTPUT hook: default drop, Ed25519-signed policy, IPv6 dropped, only the
+#          signed (ip . proto . port) tuples plus fixed infra (cell DB, LiteLLM, Tyk) pass.
+#          ARTEX has no NET_ADMIN, so it cannot change or bypass the table.
+#   DNS    dnsmasq in the same netns answers only signed hostnames (pinned to their signed IPs);
+#          everything else is NXDOMAIN. No upstream resolver exists.
+#   L7     The cell's control plane drives ARTEX's own target gate / task scope (enforcer) and
+#          records drift. Advisory: the nftables layer is the authoritative boundary.
+
+name: artex-${CELL_ID:?set CELL_ID}
+
+x-hardening: &hardening
+  security_opt:
+    - "no-new-privileges:true"
+  restart: unless-stopped
+
+services:
+  cell-gateway:
+    <<: *hardening
+    build:
+      context: ../../..
+      dockerfile: docker/egress-gateway.Dockerfile
+    image: artrekha-egress-gateway:local
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN]
+    sysctls:
+      net.ipv6.conf.all.disable_ipv6: "1"
+      net.ipv6.conf.default.disable_ipv6: "1"
+    # Docker's embedded resolver (127.0.0.11) forwards non-container names to dnsmasq
+    # on 127.0.0.1 inside this netns. ARTEX inherits this resolv.conf.
+    dns:
+      - 127.0.0.1
+    environment:
+      BASE_NFT: /etc/artrekha/base-cell.nft
+      POLICY_DIR: /etc/artrekha/policy
+      # sha256sum of policy-public.pem, pinned after first boot (see README step 4).
+      PINNED_PUBKEY_SHA256: ${PINNED_PUBKEY_SHA256:-}
+    volumes:
+      - ${ARTREKHA_HOST_FLEET_DIR:-..}/cell/base-cell.nft:/etc/artrekha/base-cell.nft:ro
+      # Policy volume only: holds the signed policy + PUBLIC key. Never the private key.
+      - policy:/etc/artrekha/policy:ro
+      - gateway_status:/var/run/artrekha
+    # Healthy once the boot baseline is loaded: nothing in the netns starts before that.
+    healthcheck:
+      test: ["CMD-SHELL", "test -s /var/run/artrekha/gateway-status.json"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    ports:
+      # ARTEX UI/API (published from the netns owner). Operators only, loopback.
+      - "127.0.0.1:${ARTEX_UI_PORT:?set ARTEX_UI_PORT}:8787"
+    networks:
+      # cell_wan is the only non-internal network, so it carries the default route. (gw_priority is not used:
+      # it needs Docker Engine 28+, and Synology Container Manager ships 24.)
+      cell_wan:
+      cell_svc:
+        ipv4_address: ${CELL_GW_SVC_IP:?}
+      cell_db:
+        ipv4_address: ${CELL_GW_DB_IP:?}
+      artrekha_llm:
+        ipv4_address: ${CELL_GW_LLM_IP:?}
+      artrekha_mcp:
+        ipv4_address: ${CELL_GW_MCP_IP:?}
+
+  cell-dns:
+    <<: *hardening
+    build:
+      context: ../../..
+      dockerfile: docker/scoped-dns.Dockerfile
+    image: artrekha-scoped-dns:local
+    network_mode: "service:cell-gateway"
+    depends_on:
+      cell-gateway:
+        condition: service_healthy
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE, SETUID, SETGID]
+    environment:
+      DNS_LISTEN_ADDRESS: 127.0.0.1
+      POLICY_DIR: /etc/artrekha/policy
+    volumes:
+      - policy:/etc/artrekha/policy:ro
+
+  artex-db:
+    <<: *hardening
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: artex
+      POSTGRES_PASSWORD: ${ARTEX_DB_PASSWORD:?set ARTEX_DB_PASSWORD}
+      POSTGRES_DB: artex
+    volumes:
+      - artex_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U artex -d artex"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      cell_db:
+        ipv4_address: ${CELL_DB_IP:?}
+
+  artex:
+    <<: *hardening
+    build:
+      context: ${ARTEX_SRC:-../../../../ARTEX}
+      args:
+        ARTEX_VERSION: ${ARTEX_VERSION:-dev}
+    image: artex:local
+    network_mode: "service:cell-gateway"
+    depends_on:
+      cell-gateway:
+        condition: service_healthy
+      artex-db:
+        condition: service_healthy
+    # Docker's default capability set has no NET_ADMIN. NET_RAW is dropped too: nmap runs
+    # connect scans (-sT -Pn) only, and nothing can craft packets around the policy.
+    cap_drop: [NET_RAW, MKNOD, AUDIT_WRITE, SETFCAP]
+    environment:
+      ARTEX_PG_HOST: ${CELL_DB_IP}
+      ARTEX_PG_PORT: "5432"
+      ARTEX_PG_USER: artex
+      ARTEX_PG_PASSWORD: ${ARTEX_DB_PASSWORD}
+      ARTEX_PG_DBNAME: artex
+      ARTEX_PG_SSLMODE: disable
+      # Models only through LiteLLM, with this cell's VIRTUAL key (budget + model allowlist).
+      ARTEX_LLM_PROVIDER: openai
+      ARTEX_LLM_BASE_URL: http://172.31.10.10:4000/v1
+      ARTEX_LLM_MODEL: ${ARTEX_LLM_MODEL:-artex-worker}
+      OPENAI_API_KEY: ${CELL_LITELLM_KEY:?set CELL_LITELLM_KEY (LiteLLM virtual key)}
+      ARTEX_LLM_PRIVATE_ENDPOINTS: 172.31.10.10:4000
+      ARTEX_JWT_KEY_DIR: /app/keys
+      ARTEX_SECRET_KEY: ${ARTEX_SECRET_KEY:-}
+      ARTEX_UNTRUSTED_BOUNDARY: ""
+      ARTEX_UPDATE_CHECK: ""
+      ARTEX_NOISE_PROFILE: ${ARTEX_NOISE_PROFILE:-quiet}
+      ARTEX_TASK_BUDGET_TOKENS: ${ARTEX_TASK_BUDGET_TOKENS:-2000000}
+      ARTEX_INTENT_BUDGET_TOKENS: ${ARTEX_INTENT_BUDGET_TOKENS:-200000}
+      ARTEX_TRUSTED_PROXIES: ""
+      # Egress routing: when configured, tools are launched into per-tool cgroup slices
+      # so the gateway's nftables can steer each tool's traffic to its assigned path.
+      ARTREKHA_EGRESS_CGROUPS: ${ARTREKHA_EGRESS_CGROUPS:-}
+    volumes:
+      - artex_data:/app/data
+      - artex_keys:/app/keys
+      - ${ARTEX_SRC_HOST:-${ARTEX_SRC:-../../../../ARTEX}}/skills:/app/skills:ro
+
+  # Per-cell MCP shim. Reached ONLY through Tyk (artrekha_mcp); talks to its own control
+  # plane as role "submitter" and to Argus. Not attached to any cell network.
+  osint-shim:
+    <<: *hardening
+    image: artrekha-control-plane:local
+    build:
+      context: ../../..
+      dockerfile: docker/control-plane.Dockerfile
+    command: ["node", "server/dist/osintShimMain.js"]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=16m
+    mem_limit: 128m
+    cpus: 0.25
+    environment:
+      OSINT_SHIM_PORT: "8792"
+      OSINT_SHIM_CELL_TOKENS: ${CELL_ID}:${SHIM_CELL_TOKEN:?set SHIM_CELL_TOKEN}
+      OSINT_SHIM_SUBMITTER_TOKEN: ${SUBMITTER_TOKEN:?set SUBMITTER_TOKEN}
+      OSINT_SHIM_CONTROL_PLANE_URL: http://${CELL_CP_RESEARCH_IP}:8790
+      OSINT_SHIM_BROKER_URL: http://172.31.20.10:8791
+    networks:
+      artrekha_mcp:
+        ipv4_address: ${CELL_SHIM_MCP_IP:?}
+      artrekha_research:
+
+  control-plane:
+    <<: *hardening
+    image: artrekha-control-plane:local
+    cap_drop: [ALL]
+    mem_limit: 512m
+    cpus: 1.0
+    depends_on: [cell-gateway]
+    environment:
+      CELL_ID: ${CELL_ID}
+      ARTREKHA_SETUP_WIZARD: "off"
+      CONTROL_PLANE_PORT: "8790"
+      CONTROL_PLANE_BIND: 0.0.0.0
+      DEPLOYMENT_TARGET: docker
+      # Token auth is mandatory in a fleet: the shim and peers share networks with it.
+      ARTREKHA_AUTH_MODE: token
+      ARTREKHA_ALLOW_UNAUTH_NONLOOPBACK: "false"
+      ARTREKHA_AUTH_TOKENS: ${CELL_AUTH_TOKENS:?set CELL_AUTH_TOKENS}
+      ARTREKHA_KEYS_DIR: /etc/artrekha/keys
+      POLICY_OUTPUT_DIR: /etc/artrekha/policy
+      GATEWAY_STATUS_FILE: /var/run/artrekha/gateway-status.json
+      DATA_DIR: /app/data
+      SCOPE_POLICY_FILE: /app/data/scope.yaml
+      ENGAGEMENT_TTL_MINUTES: ${ENGAGEMENT_TTL_MINUTES:-240}
+      # Cell-mode policy rendering (OUTPUT hook, shared netns).
+      POLICY_HOOK_MODE: cell
+      # CELL_TYK_ENDPOINT: set only with an external Tyk (compose.cell.tyk-external.yml).
+      CELL_INFRA_ENDPOINTS: ${CELL_DB_IP}:tcp:5432:artex-db,172.31.10.10:tcp:4000:litellm,${CELL_TYK_ENDPOINT:-10.77.0.10:tcp:8080}:tyk-mcp
+      CELL_MGMT_CIDR: ${CELL_MGMT_CIDR:-${CELL_CP_SVC_IP}/32,${CELL_WAN_GW}/32}
+      CELL_MGMT_PORTS: "8787"
+      ARTEX_ENFORCER_URL: ${ARTEX_ENFORCER_URL:-}
+      # ARTEX has one admin account, named ARTEX. The wizard sets its password at first run.
+      ARTEX_ENFORCER_USER: ${ARTEX_ENFORCER_USER:-ARTEX}
+      ARTEX_ENFORCER_PASSWORD: ${ARTEX_ENFORCER_PASSWORD:-}
+      ARTEX_ENFORCER_TASK_ID: ${ARTEX_ENFORCER_TASK_ID:-}
+      ARTEX_ENFORCER_UNKNOWN_TARGET: ${ARTEX_ENFORCER_UNKNOWN_TARGET:-deny}
+      ARTEX_ENFORCER_REMOVE_DRIFT: ${ARTEX_ENFORCER_REMOVE_DRIFT:-false}
+      # OPSEC review: leakage checks and LLM-drafted compensating controls.
+      OPSEC_LLM_URL: http://172.31.20.11:4000
+      OPSEC_LLM_KEY: ${CELL_LITELLM_KEY}
+      OPSEC_LLM_MODEL: artex-fast
+      CELL_MODEL_ALIAS: ${ARTEX_LLM_MODEL:-artex-worker}
+      OPSEC_BROKER_URL: http://172.31.20.10:8791
+      CELL_EGRESS_IP: ${CELL_EGRESS_IP:-}
+      CELL_EGRESS_MODE: ${CELL_EGRESS_MODE:-direct}
+      CELL_REDIRECTOR_HOST: ${CELL_REDIRECTOR_HOST:-}
+      CELL_UA_POLICY: ${CELL_UA_POLICY:-default}
+      CELL_CUSTOM_UA: ${CELL_CUSTOM_UA:-}
+      CELL_JITTER_ENABLED: ${CELL_JITTER_ENABLED:-false}
+      CELL_JITTER_MIN_MS: ${CELL_JITTER_MIN_MS:-0}
+      CELL_JITTER_MAX_MS: ${CELL_JITTER_MAX_MS:-0}
+      SPIDERFOOT_MODE: external
+      # Bundled SpiderFoot on the shared research network, or the existing server set in the wizard.
+      SPIDERFOOT_URL: ${SPIDERFOOT_URL:-http://172.31.20.30:5001}
+      SPIDERFOOT_USER: ${SPIDERFOOT_USER:-}
+      SPIDERFOOT_PASS: ${SPIDERFOOT_PASS:-}
+      SPIDERFOOT_ALLOW_ACTIVE: "false"
+    volumes:
+      - policy:/etc/artrekha/policy
+      - cp_keys:/etc/artrekha/keys
+      - gateway_status:/var/run/artrekha:ro
+      - cp_data:/app/data
+    # `up --wait` (Terraform cell_up) waits for this: a control plane that starts and then crashes
+    # (e.g. it cannot write its signing key) fails Apply instead of passing as "started".
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8790/api/health"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+    ports:
+      - "127.0.0.1:${CONTROL_PLANE_UI_PORT:?set CONTROL_PLANE_UI_PORT}:8790"
+    networks:
+      cell_svc:
+        ipv4_address: ${CELL_CP_SVC_IP:?}
+      artrekha_research:
+        ipv4_address: ${CELL_CP_RESEARCH_IP:?}
+      cell_console:
+
+networks:
+  cell_wan:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: ${CELL_WAN_SUBNET:?}
+          gateway: ${CELL_WAN_GW:?}
+  cell_svc:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${CELL_SVC_SUBNET:?}
+  cell_db:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${CELL_DB_SUBNET:?}
+  cell_console:
+    driver: bridge
+  artrekha_llm:
+    external: true
+  artrekha_mcp:
+    external: true
+  artrekha_research:
+    external: true
+
+volumes:
+  policy:
+  cp_keys:
+  cp_data:
+  gateway_status:
+  artex_pgdata:
+  artex_data:
+  artex_keys:

@@ -1,0 +1,6 @@
+# Authoring tools for the artrekha-runbook skill (workstation only; not part of the ARTREKHA image).
+markdown>=3.5
+pymdown-extensions>=10.0
+pypdfium2>=4.20
+pillow>=10.0
+playwright>=1.45

@@ -1,0 +1,32 @@
+namespace:
+  create: true
+  name: artrekha-system
+
+image:
+  controlPlane: artrekha-control-plane:local
+  sandboxWorkload: artrekha-sandbox-workload:local
+  spiderfoot: artrekha-spiderfoot:local
+  pullPolicy: IfNotPresent
+
+auth:
+  mode: token
+  existingSecret: artrekha-secrets
+
+runpod:
+  apiBase: https://api.runpod.io/v2
+  maxHourlyUsd: "3.50"
+  maxPods: "2"
+  autoStopOnLockdown: "true"
+
+engagementTtlMinutes: "240"
+
+ingress:
+  enabled: true
+  className: nginx
+  host: artrekha.internal.example
+
+spiderfoot:
+  enabled: false
+
+networkPolicy:
+  ciliumEnabled: false

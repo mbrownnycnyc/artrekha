@@ -1,0 +1,21 @@
+# Compose overlay: load shared LiteLLM upstream API key(s) from a RAM-only tmpfs volume
+# written by a Vault Agent sidecar (no plaintext API keys in shared.env or docker inspect).
+services:
+  litellm:
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        if [ -s "${PRIVATE_LLM_API_KEY_FILE:-/vault/secrets/private_llm_api_key}" ]; then
+          export PRIVATE_LLM_API_KEY="$$(tr -d '\r\n' < "${PRIVATE_LLM_API_KEY_FILE:-/vault/secrets/private_llm_api_key}")"
+        fi
+        if [ -s "${LLM_API_KEY_FILE:-/vault/secrets/llm_api_key}" ]; then
+          export LLM_API_KEY="$$(tr -d '\r\n' < "${LLM_API_KEY_FILE:-/vault/secrets/llm_api_key}")"
+        fi
+        exec litellm --config /app/config.yaml --port 4000
+    volumes:
+      - vault_secrets:/vault/secrets:ro
+
+volumes:
+  vault_secrets:
+    name: ${ARTREKHA_VAULT_SECRETS_VOLUME:-artrekha_vault_secrets}
+    external: true

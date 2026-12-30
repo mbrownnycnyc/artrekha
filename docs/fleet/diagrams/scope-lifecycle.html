@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scope lifecycle of one target</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Geist', system-ui, sans-serif; background: #f5f5f5; color: #2d3142; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; }
+.frame { max-width: 1112px; width: 100%; }
+.diagram-container { width: 100%; overflow-x: auto; }
+.eyebrow { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: #4f5d75; margin-bottom: 0.5rem; }
+h1 { font-family: 'Instrument Serif', serif; font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 1.5rem; }
+svg { width: 100%; min-width: 1072px; display: block; }
+@media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+</style>
+</head>
+<body>
+<div class="frame">
+<p class="eyebrow">State machine - ARTREKHA</p>
+<h1>Scope lifecycle of one target</h1>
+<div class="diagram-container">
+<svg viewBox="0 104 1072 376" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="scope-lifecycle-title scope-lifecycle-desc">
+<title id="scope-lifecycle-title">Scope lifecycle of one target</title>
+<desc id="scope-lifecycle-desc">State machine for one host or IP: discovered, reviewed as a candidate, promoted into the draft scope, signed at Gate 3 by a second person, enforced by the gateway, then locked down at TTL or by the operator.</desc>
+<defs><marker id="arrow-scope-lifecycle" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker><marker id="arrow-accent-scope-lifecycle" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker><marker id="arrow-link-scope-lifecycle" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker></defs>
+<rect x="0" y="104" width="1072" height="376" fill="#f5f5f5"/>
+<path d="M 168,232 L 256,232" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-scope-lifecycle)"/>
+<path d="M 384,232 L 472,232" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-scope-lifecycle)"/>
+<path d="M 600,232 L 688,232" fill="none" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent-scope-lifecycle)"/>
+<path d="M 816,232 L 904,232" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-scope-lifecycle)"/>
+<path d="M 320,264 L 320,360" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-scope-lifecycle)"/>
+<path d="M 968,264 L 968,360" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-scope-lifecycle)"/>
+<path d="M 944,200 L 944,144 Q 944,136 936,136 L 312,136 Q 304,136 304,144 L 304,200" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-scope-lifecycle)"/>
+<rect x="186" y="212" width="52" height="12" rx="2" fill="#f5f5f5"/><text x="212" y="221" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">SUBMIT</text>
+<rect x="400" y="212" width="56" height="12" rx="2" fill="#f5f5f5"/><text x="428" y="221" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">PROMOTE</text>
+<rect x="624" y="212" width="40" height="12" rx="2" fill="#f5f5f5"/><text x="644" y="221" fill="#bf4520" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">SIGN</text>
+<rect x="828" y="212" width="64" height="12" rx="2" fill="#f5f5f5"/><text x="860" y="221" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">LOAD NFT</text>
+<rect x="328" y="306" width="52" height="12" rx="2" fill="#f5f5f5"/><text x="354" y="315" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">REJECT</text>
+<rect x="976" y="306" width="76" height="12" rx="2" fill="#f5f5f5"/><text x="1014" y="315" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">TTL / KILL</text>
+<rect x="566" y="116" width="116" height="12" rx="2" fill="#f5f5f5"/><text x="624" y="125" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">OUT-OF-SCOPE ASK</text>
+<rect x="40" y="200" width="128" height="64" rx="6" fill="#f5f5f5"/><rect x="40" y="200" width="128" height="64" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/><rect x="48" y="208" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/><text x="62" y="217" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">IN</text><text x="104" y="236" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Discovered</text><text x="104" y="251" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">OSINT, agent,</text>
+<rect x="256" y="200" width="128" height="64" rx="6" fill="#f5f5f5"/><rect x="256" y="200" width="128" height="64" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/><rect x="264" y="208" width="36" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/><text x="282" y="217" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">QUEUE</text><text x="320" y="228" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Candidate</text><text x="320" y="243" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">review queue</text><text x="320" y="256" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">not reachable</text>
+<rect x="472" y="200" width="128" height="64" rx="6" fill="#f5f5f5"/><rect x="472" y="200" width="128" height="64" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/><rect x="480" y="208" width="36" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/><text x="498" y="217" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">DRAFT</text><text x="536" y="236" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Draft scope</text><text x="536" y="251" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">operator edit</text>
+<rect x="688" y="200" width="128" height="64" rx="6" fill="#f5f5f5"/><rect x="688" y="200" width="128" height="64" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/><rect x="696" y="208" width="44" height="12" rx="2" fill="transparent" stroke="rgba(191,69,32,0.50)" stroke-width="0.8"/><text x="718" y="217" fill="#bf4520" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">GATE 3</text><text x="752" y="228" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Signed</text><text x="752" y="243" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">2nd person</text><text x="752" y="256" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Ed25519 + TTL</text>
+<rect x="904" y="200" width="128" height="64" rx="6" fill="#f5f5f5"/><rect x="904" y="200" width="128" height="64" rx="6" fill="rgba(45,49,66,0.06)" stroke="#2d3142" stroke-width="1"/><rect x="912" y="208" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/><text x="928" y="217" fill="#2d3142" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">LIVE</text><text x="968" y="236" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Enforcing</text><text x="968" y="251" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">nftables + DNS</text>
+<rect x="256" y="360" width="128" height="64" rx="6" fill="#f5f5f5"/><rect x="256" y="360" width="128" height="64" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/><rect x="264" y="368" width="28" height="12" rx="2" fill="transparent" stroke="rgba(90,101,128,0.40)" stroke-width="0.8"/><text x="278" y="377" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">END</text><text x="320" y="396" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Rejected</text><text x="320" y="411" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">with a note</text>
+<rect x="904" y="360" width="128" height="64" rx="6" fill="#f5f5f5"/><rect x="904" y="360" width="128" height="64" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/><rect x="912" y="368" width="28" height="12" rx="2" fill="transparent" stroke="rgba(90,101,128,0.40)" stroke-width="0.8"/><text x="926" y="377" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">END</text><text x="968" y="396" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Locked down</text><text x="968" y="411" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">infra-only policy</text>
+<rect x="40" y="450" width="24" height="12" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/><text x="72" y="459" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">separation of duties</text><rect x="216" y="450" width="24" height="12" rx="2" fill="rgba(45,49,66,0.06)" stroke="#2d3142" stroke-width="1"/><text x="248" y="459" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">enforced at the gateway</text><rect x="408" y="450" width="24" height="12" rx="2" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/><text x="440" y="459" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">terminal state</text>
+</svg>
+</div>
+</div>
+</body>
+</html>

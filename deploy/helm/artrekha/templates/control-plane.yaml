@@ -1,0 +1,101 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: artrekha-control-plane
+  namespace: {{ include "artrekha.namespace" . }}
+  labels:
+    {{- include "artrekha.labels" . | nindent 4 }}
+    app.kubernetes.io/component: control-plane
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/part-of: artrekha
+      app.kubernetes.io/component: control-plane
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/part-of: artrekha
+        app.kubernetes.io/component: control-plane
+    spec:
+      serviceAccountName: artrekha-control-plane
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: control-plane
+          image: {{ .Values.image.controlPlane }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8790
+          env:
+            - name: CONTROL_PLANE_PORT
+              value: "8790"
+            - name: CONTROL_PLANE_BIND
+              value: "0.0.0.0"
+            - name: DEPLOYMENT_TARGET
+              value: "kubernetes"
+            - name: K8S_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: ARTREKHA_AUTH_MODE
+              value: {{ .Values.auth.mode | quote }}
+            - name: SCOPE_POLICY_FILE
+              value: "/etc/artrekha/scope/scope.yaml"
+            - name: DATA_DIR
+              value: "/tmp/artrekha-data"
+            - name: POLICY_OUTPUT_DIR
+              value: "/tmp/artrekha-policy"
+            - name: ARTREKHA_KEYS_DIR
+              value: "/tmp/artrekha-keys"
+            - name: ENGAGEMENT_TTL_MINUTES
+              value: {{ .Values.engagementTtlMinutes | quote }}
+            - name: RUNPOD_API_BASE
+              value: {{ .Values.runpod.apiBase | quote }}
+            - name: RUNPOD_MAX_HOURLY_USD
+              value: {{ .Values.runpod.maxHourlyUsd | quote }}
+            - name: RUNPOD_MAX_PODS
+              value: {{ .Values.runpod.maxPods | quote }}
+            - name: RUNPOD_AUTO_STOP_ON_LOCKDOWN
+              value: {{ .Values.runpod.autoStopOnLockdown | quote }}
+          envFrom:
+            - secretRef:
+                name: {{ .Values.auth.existingSecret }}
+                optional: true
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: scope-config
+              mountPath: /etc/artrekha/scope
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: scope-config
+          configMap:
+            name: artrekha-scope-config
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: artrekha-control-plane
+  namespace: {{ include "artrekha.namespace" . }}
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/part-of: artrekha
+    app.kubernetes.io/component: control-plane
+  ports:
+    - name: http
+      port: 8790
+      targetPort: http

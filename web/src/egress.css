@@ -1,0 +1,340 @@
+/* Stitch v2 Egress Router 5-Column 2D Patch Bay (Obsidian Command / Signal Red) */
+
+.egress-blueprint-grid {
+  position: relative;
+  border-radius: 4px;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-canvas);
+  background-image: radial-gradient(rgba(var(--accent-primary-rgb), 0.22) 1px, transparent 1px);
+  background-size: 20px 20px;
+  padding: 16px;
+  overflow-x: auto;
+  user-select: none;
+}
+
+.egress-stage-header {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+  min-width: 1120px;
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.egress-col-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--text-muted);
+}
+
+.egress-stage {
+  position: relative;
+  min-width: 1120px;
+  user-select: none;
+}
+
+.egress-stage-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 10;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.egress-stage-nodes {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+}
+
+.egress-pkt-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 30;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.egress-flow-line {
+  pointer-events: auto;
+  cursor: pointer;
+  transition: stroke 120ms ease-out, stroke-width 120ms ease-out, opacity 120ms ease-out;
+}
+
+.egress-flow-line:hover {
+  stroke-width: 3.5;
+  stroke-opacity: 1;
+}
+
+.egress-wire-tip {
+  pointer-events: auto;
+  cursor: grab;
+}
+
+.egress-wire-tip:active {
+  cursor: grabbing;
+}
+
+.egress-card-node {
+  position: absolute;
+  pointer-events: auto;
+  border-radius: 4px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-panel);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: border-color 120ms ease-out, background-color 120ms ease-out;
+}
+
+.egress-card-node.svc {
+  background: var(--bg-elevated);
+}
+
+.egress-card-node.svc:hover,
+.egress-card-node.strat:hover,
+.egress-card-node.timed:hover,
+.egress-card-node.path:hover {
+  background: var(--bg-modal);
+}
+
+.egress-card-node.strat:hover,
+.egress-card-node.selected {
+  border-color: var(--accent-primary);
+}
+
+.egress-card-node.timed {
+  border-color: var(--accent-amber);
+}
+
+.egress-card-node.path {
+  background: var(--bg-elevated);
+}
+
+.egress-card-node.path:hover,
+.egress-card-node.path.active {
+  border-color: var(--accent-emerald);
+}
+
+.egress-drag-handle {
+  cursor: grab;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.egress-drag-handle:active {
+  cursor: grabbing;
+}
+
+.egress-node-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.egress-port {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  border: 1.5px solid var(--bg-canvas);
+  cursor: crosshair;
+  padding: 0;
+  transition: transform 120ms ease-out;
+}
+
+.egress-port-in {
+  left: -7px;
+  background: var(--bg-modal);
+}
+
+.egress-port-in.port-muted { border-color: var(--text-muted); }
+.egress-port-in.port-amber { border-color: var(--accent-amber); }
+.egress-port-in.port-emerald { border-color: var(--accent-emerald); }
+.egress-port-in.port-cyan { border-color: var(--accent-cyan); }
+
+.egress-port-out {
+  right: -7px;
+}
+
+.egress-port-out:hover {
+  transform: translateY(-50%) scale(1.25);
+}
+
+.egress-port-out.port-primary { background: var(--accent-primary); }
+.egress-port-out.port-emerald { background: var(--accent-emerald); }
+.egress-port-out.port-amber { background: var(--accent-amber); }
+.egress-port-out.port-cyan { background: var(--accent-cyan); }
+
+.egress-pulse-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-panel);
+  color: var(--text-primary);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color 120ms ease-out, background-color 120ms ease-out;
+}
+
+.egress-pulse-btn:hover {
+  border-color: var(--accent-primary);
+}
+
+.egress-pulse-btn.on {
+  background: var(--accent-emerald);
+  border-color: var(--accent-emerald);
+  color: var(--bg-canvas);
+  font-weight: 600;
+}
+
+.egress-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
+.egress-dot-primary { background: var(--accent-primary); }
+.egress-dot-emerald { background: var(--accent-emerald); }
+.egress-dot-amber { background: var(--accent-amber); }
+.egress-dot-red { background: var(--accent-red); }
+.egress-dot-canvas { background: var(--bg-canvas); }
+
+.egress-sim-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--accent-cyan);
+  background: var(--bg-panel);
+  color: var(--accent-cyan);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.egress-pool {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.egress-pool-chip {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+.egress-pool-chip.active {
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: var(--on-primary);
+}
+
+.egress-warn-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 4px;
+  border: 1px solid var(--accent-amber);
+  background: rgba(245, 158, 11, 0.08);
+  color: var(--text-primary);
+  font-size: 12.5px;
+}
+
+.egress-cards-3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+  gap: 12px;
+}
+
+.egress-cards-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 12px;
+}
+
+.egress-card {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.egress-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.egress-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+}
+
+.egress-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.egress-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(13, 10, 12, 0.78);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.egress-drawer {
+  width: 100%;
+  max-width: 480px;
+  min-height: 100vh;
+  background: var(--bg-elevated);
+  border-left: 1px solid var(--border-strong);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+}

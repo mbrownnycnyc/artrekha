@@ -1,0 +1,52 @@
+@startuml scope-lifecycle
+title Scope lifecycle of one target (host or IP)
+hide empty description
+
+[*] --> Discovered : SpiderFoot event /\nagent report /\nenforcer harvest
+
+state "CANDIDATE (review queue)" as Candidate {
+  state PENDING
+  state REJECTED
+  PENDING --> REJECTED : operator reject
+}
+Discovered --> PENDING : submitCandidate()\n(dedupe, reason required)
+
+state "IN DRAFT (scope widened)" as Draft
+PENDING --> Draft : operator promote\nlastScopeModifiedBy = operator\n(+ passive SpiderFoot scan)
+
+state "ASSET (Gates 1-2)" as Gated {
+  state QUARANTINED
+  state WARN_NEEDS_REVIEW
+  state ELIGIBLE
+  WARN_NEEDS_REVIEW --> ELIGIBLE : operator acknowledges
+}
+Draft --> Gated : ingest OSINT +\nDNS corroboration
+Gated --> QUARANTINED : out of scope, CDN ASN,\nbogon, excluded, FP
+
+state "CANDIDATE POLICY (Gate 3 pending)" as Pending3
+ELIGIBLE --> Pending3 : evaluateGates()\nhash H of rendered active.nft
+
+state "SIGNED + ENFORCING" as Enforcing
+Pending3 --> Enforcing : approver != modifier\nexpectedHash == H == rendered\nEd25519 sign, TTL set
+Pending3 --> Pending3 : draft changed:\nnew H, re-review
+
+state "LOCKDOWN (signed, infra only)" as Lockdown
+Enforcing --> Lockdown : TTL expired /\nemergency lockdown
+Enforcing --> Pending3 : scope edited\n(old policy stays active)
+Lockdown --> Pending3 : re-evaluate
+
+state "GATEWAY BASELINE (loopback only)" as Baseline
+Enforcing --> Baseline : sig / sha / key-pin\nmismatch on gateway
+Lockdown --> Baseline : same
+Baseline --> Enforcing : valid bundle reloaded
+
+REJECTED --> [*]
+QUARANTINED --> [*]
+
+note right of Enforcing
+  Reachable from the cell ONLY here:
+  nftables tuple + DNS pin.
+  ARTEX task_scope mirrors it (enforcer);
+  extra ARTEX rows = DRIFT (reported).
+end note
+@enduml

@@ -1,0 +1,66 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: artrekha-research-broker
+  namespace: {{ include "artrekha.namespace" . }}
+  labels:
+    {{- include "artrekha.labels" . | nindent 4 }}
+    app.kubernetes.io/component: research-broker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/part-of: artrekha
+      app.kubernetes.io/component: research-broker
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/part-of: artrekha
+        app.kubernetes.io/component: research-broker
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: research-broker
+          image: {{ .Values.image.controlPlane }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["node", "server/dist/brokerMain.js"]
+          ports:
+            - name: broker
+              containerPort: 8791
+          env:
+            - name: RESEARCH_BROKER_PORT
+              value: "8791"
+            - name: DATA_DIR
+              value: "/tmp/broker-data"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: artrekha-research-broker
+  namespace: {{ include "artrekha.namespace" . }}
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/part-of: artrekha
+    app.kubernetes.io/component: research-broker
+  ports:
+    - name: broker
+      port: 8791
+      targetPort: broker

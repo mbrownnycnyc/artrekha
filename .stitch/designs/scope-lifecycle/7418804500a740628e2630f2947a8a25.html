@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&amp;family=Space+Grotesk:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base { html, body { margin: 0; padding: 0; } body { overscroll-behavior: none; } main > :first-child { margin-top: 0 !important; } main > :last-child { margin-bottom: 0 !important; } } ::-webkit-scrollbar { display: none; }</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "surface-container-high": "#282a2f", "on-secondary-fixed-variant": "#004e5c", "on-primary-container": "#613b00", "inverse-primary": "#855300", "secondary": "#4cd7f6", "surface-dim": "#111318", "surface-container-low": "#1a1b21", "primary": "#ffc174", "on-primary-fixed-variant": "#653e00", "surface-bright": "#37393f", "tertiary-container": "#30c88f", "primary-fixed": "#ffddb8", "secondary-fixed-dim": "#4cd7f6", "surface-container-lowest": "#0c0e13", "primary-container": "#f59e0b", "on-error-container": "#ffdad6", "on-tertiary-container": "#004e34", "error": "#ffb4ab", "error-container": "#93000a", "outline": "#a08e7a", "primary-fixed-dim": "#ffb95f", "on-tertiary-fixed": "#002113", "on-background": "#e2e2e9", "surface-tint": "#ffb95f", "tertiary-fixed": "#6ffbbe", "inverse-surface": "#e2e2e9", "surface": "#111318", "secondary-container": "#03b5d3", "on-primary": "#472a00", "on-error": "#690005", "on-tertiary-fixed-variant": "#005236", "inverse-on-surface": "#2e3036", "on-secondary-container": "#00424e", "on-surface-variant": "#d8c3ad", "on-secondary-fixed": "#001f26", "surface-variant": "#33353a", "surface-container": "#1e2025", "surface-container-highest": "#33353a", "on-primary-fixed": "#2a1700", "on-secondary": "#003640", "on-surface": "#e2e2e9", "tertiary": "#56e5a9", "on-tertiary": "#003824", "tertiary-fixed-dim": "#4edea3", "secondary-fixed": "#acedff", "outline-variant": "#534434", "background": "#111318" }, "borderRadius": { "DEFAULT": "0.125rem", "lg": "0.25rem", "xl": "0.5rem", "full": "0.75rem" }, "spacing": { "space-lg": "1rem", "margin": "1rem", "space-xl": "1.5rem", "gutter-desktop": "1rem", "space-sm": "0.5rem", "gutter": "0.75rem", "space-md": "0.75rem", "space-xs": "0.25rem", "margin-desktop": "1.5rem" }, "fontFamily": { "mono-sm": [ "JetBrains Mono" ], "label-caps": [ "JetBrains Mono" ], "headline-xl-mobile": [ "Space Grotesk" ], "headline-xl": [ "Space Grotesk" ], "body-md": [ "Space Grotesk" ], "body-sm": [ "Space Grotesk" ], "headline-lg": [ "Space Grotesk" ], "mono-md": [ "JetBrains Mono" ], "headline-md": [ "Space Grotesk" ], "mono-lg": [ "JetBrains Mono" ], "body-lg": [ "Space Grotesk" ] }, "fontSize": { "mono-sm": [ "10px", { "lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "400" } ], "label-caps": [ "10px", { "lineHeight": "12px", "letterSpacing": "0.08em", "fontWeight": "600" } ], "headline-xl-mobile": [ "24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" } ], "headline-xl": [ "32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "600" } ], "body-md": [ "13px", { "lineHeight": "18px", "fontWeight": "400" } ], "body-sm": [ "11px", { "lineHeight": "16px", "fontWeight": "400" } ], "headline-lg": [ "24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "600" } ], "mono-md": [ "12px", { "lineHeight": "16px", "fontWeight": "400" } ], "headline-md": [ "18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "500" } ], "mono-lg": [ "14px", { "lineHeight": "20px", "fontWeight": "500" } ], "body-lg": [ "15px", { "lineHeight": "22px", "fontWeight": "400" } ] } } } };</script></head><body class="bg-surface-container-lowest font-body-md text-on-surface antialiased selection:bg-primary-container selection:text-on-primary-container"><aside class="fixed left-0 top-0 h-full w-64 bg-surface-container-lowest z-50 flex flex-col justify-between border-r border-surface-container-high"><div class="flex flex-col"><div class="h-14 px-margin flex items-center border-b border-surface-container-high bg-surface-container-low"><div class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-primary text-[20px]">shield_with_heart</span><div class="flex flex-col"><span class="font-label-caps text-label-caps uppercase text-primary tracking-wider">Artrekha Core</span><span class="font-mono-sm text-mono-sm text-on-surface-variant">v4.19.2-sec</span></div></div></div><div class="px-margin py-space-sm bg-surface-container-lowest border-b border-surface-container-high flex items-center justify-between"><span class="font-label-caps text-label-caps uppercase text-on-surface-variant">Fleet Plane</span><span class="flex items-center gap-space-xs font-mono-sm text-mono-sm text-tertiary"><span class="w-1.5 h-1.5 rounded-full bg-tertiary animate-pulse"></span>LIVE SYNC</span></div><nav class="flex flex-col py-space-xs" data-active-classes="bg-surface-container-high text-primary border-l-2 border-primary font-mono-md"><a class="flex items-center gap-space-sm px-margin py-space-xs font-mono-md text-mono-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" data-path="cell-overview" href="#"><span class="material-symbols-outlined text-[16px]">hub</span><span>Cell Topology</span></a><a class="flex items-center gap-space-sm px-margin py-space-xs font-mono-md text-mono-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" data-path="perimeter-policies" href="#"><span class="material-symbols-outlined text-[16px]">policy</span><span>Access Rules</span></a><a aria-current="page" class="flex items-center gap-space-sm px-margin py-space-xs transition-colors bg-surface-container-high text-primary border-l-2 border-primary font-mono-md" data-path="scope-lifecycle" href="#"><span class="material-symbols-outlined text-[16px]">hourglass_empty</span><span>Scope Lifecycle</span></a><a class="flex items-center gap-space-sm px-margin py-space-xs font-mono-md text-mono-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" data-path="identity-leases" href="#"><span class="material-symbols-outlined text-[16px]">badge</span><span>Identity Leases</span></a><a class="flex items-center gap-space-sm px-margin py-space-xs font-mono-md text-mono-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" data-path="telemetry-audit" href="#"><span class="material-symbols-outlined text-[16px]">terminal</span><span>Audit Stream</span></a><a class="flex items-center gap-space-sm px-margin py-space-xs font-mono-md text-mono-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" data-path="crypto-rotation" href="#"><span class="material-symbols-outlined text-[16px]">key</span><span>Key Matrix</span></a></nav></div><div class="p-margin border-t border-surface-container-high bg-surface-container-low"><div class="flex flex-col gap-space-xs"><div class="flex items-center justify-between text-on-surface-variant font-label-caps text-label-caps uppercase"><span>Zero-Trust Mesh</span><span class="text-secondary font-mono-sm text-mono-sm">STABLE</span></div><div class="w-full bg-surface-container-high h-1 rounded-DEFAULT overflow-hidden"><div class="bg-secondary h-full w-[94%]"></div></div><div class="flex justify-between font-mono-sm text-mono-sm text-on-surface-variant pt-space-xs"><span>ENC: ChaCha20</span><span>MS: 1.4ms</span></div></div></div></aside><div class="pl-64 flex flex-col min-h-screen"><header class="fixed top-0 left-64 right-0 h-14 bg-surface-container-low/95 backdrop-blur-md z-40 border-b border-surface-container-high flex items-center justify-between px-margin-desktop"><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs"><span class="font-mono-md text-mono-md font-semibold text-primary tracking-wide">ARTREKHA SEC-OPS // FLEET</span></div><div class="h-4 w-px bg-surface-container-highest"></div><div class="flex items-center gap-space-xs font-mono-sm text-mono-sm text-on-surface-variant"><span class="text-outline">SEC-DOMAIN</span><span>Fleet</span><span class="text-outline">/</span><span>cell-02 Globex VPN perimeter</span><span class="text-outline">/</span><span class="text-on-surface font-medium">Scope Lifecycle</span></div></div><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs px-space-xs py-0.5 rounded-DEFAULT bg-surface-container-lowest border border-primary-container/40"><span class="w-1.5 h-1.5 rounded-full bg-primary-container animate-ping"></span><span class="font-label-caps text-label-caps uppercase text-primary">PENDING SIGNOFF</span></div><div class="flex items-center gap-space-xs px-space-xs py-0.5 rounded-DEFAULT bg-surface-container-high border border-surface-bright"><span class="material-symbols-outlined text-[14px] text-secondary">timer_pause</span><span class="font-mono-sm text-mono-sm text-secondary font-medium">PAUSED // Wait-Signoff</span></div><div class="flex items-center gap-space-xs px-space-sm py-0.5 rounded-DEFAULT bg-surface-container-lowest border border-surface-container-high font-mono-sm text-mono-sm"><span class="material-symbols-outlined text-[14px] text-on-surface-variant">vpn_key</span><span class="text-on-surface">approver@artrekha.internal</span><span class="text-outline font-label-caps text-label-caps">[ROLE: SECLEAD APPROVER]</span></div><button class="flex items-center gap-space-xs px-space-sm py-1 rounded-DEFAULT bg-error-container/20 border border-error text-error hover:bg-error hover:text-on-error transition-all font-mono-sm text-mono-sm uppercase tracking-wider" type="button"><span class="material-symbols-outlined text-[14px]">gpp_bad</span><span>Lock down cell</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></header><main class="w-full pt-14 px-margin-desktop pb-margin-desktop bg-surface-container-lowest flex-1"><div class="flex flex-col w-full text-on-surface gap-space-lg">
+<!-- CELL GOVERNANCE BANNER -->
+<section class="bg-surface-container-low p-space-md rounded-DEFAULT flex flex-col md:flex-row md:items-center justify-between gap-space-md shadow-sm">
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="font-mono-sm text-mono-sm uppercase text-primary tracking-widest font-semibold">SECURITY FLIGHT RECORDER</span>
+<span class="text-outline text-mono-sm">•</span>
+<span class="font-mono-sm text-mono-sm text-on-surface-variant">ISOLATION CELL: #02-GLOBEX</span>
+<span class="text-outline text-mono-sm">•</span>
+<span class="font-mono-sm text-mono-sm text-secondary font-medium">REGO v1.2-STRICT</span>
+</div>
+<div class="flex flex-wrap items-baseline gap-space-sm">
+<h1 class="font-headline-lg text-headline-lg tracking-tight text-on-surface font-semibold">Scope Governance &amp; Enforcer Sync</h1>
+<div class="flex items-center gap-space-xs px-space-xs py-0.5 rounded-DEFAULT bg-primary-container/10 border border-primary-container/30">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container animate-pulse"></span>
+<span class="font-mono-sm text-mono-sm uppercase font-semibold text-primary">AWAITING DUAL-KEY QUORUM</span>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-space-sm self-start md:self-auto">
+<div class="flex items-center gap-space-xs bg-surface-container-lowest px-space-sm py-1 rounded-DEFAULT border border-surface-container-high">
+<span class="material-symbols-outlined text-secondary text-[16px]">history_toggle_off</span>
+<span class="font-mono-sm text-mono-sm text-on-surface-variant">TTL Reserve:</span>
+<span class="font-mono-sm text-mono-sm text-on-surface font-medium">02h 45m 18s</span>
+</div>
+<button class="flex items-center gap-space-xs px-space-sm py-1 rounded-DEFAULT bg-error-container/20 border border-error text-error hover:bg-error hover:text-on-error transition-all font-mono-sm text-mono-sm font-semibold tracking-wider uppercase" id="lockdown-btn">
+<span class="material-symbols-outlined text-[15px]">lock_reset</span>
+<span>Emergency Freeze</span>
+</button>
+</div>
+</section>
+<!-- 7-STEP LIFECYCLE STEPPER (Tactical Horizontal Flight Rail) -->
+<section class="bg-surface-container-low p-space-md rounded-DEFAULT border border-surface-container-high shadow-md overflow-x-auto">
+<div class="flex items-center justify-between pb-space-xs mb-space-sm border-b border-surface-container-high">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-[16px] text-primary">polyline</span>
+<span class="font-mono-sm text-mono-sm uppercase tracking-wider text-on-surface font-semibold">Lifecycle Plane Engine</span>
+<span class="text-outline font-mono-sm">•</span>
+<span class="font-mono-sm text-mono-sm text-on-surface-variant">7 Phased Verification Gates</span>
+</div>
+<div class="flex items-center gap-space-sm font-mono-sm text-mono-sm text-on-surface-variant">
+<span>Cycle Started: <span class="text-on-surface">13:42:01 UTC</span></span>
+<span>•</span>
+<span>Auto-abort in: <span class="text-primary font-medium">165 mins</span></span>
+</div>
+</div>
+<!-- Stepper Nodes Grid -->
+<div class="grid grid-cols-7 gap-space-xs min-w-[1020px]">
+<!-- Step 1: Discover -->
+<div class="group cursor-pointer flex flex-col p-space-xs rounded-DEFAULT bg-surface-container border border-surface-container-high hover:border-surface-bright transition-all">
+<div class="flex items-center justify-between mb-1">
+<span class="font-label-caps text-label-caps text-on-surface-variant">STEP 01</span>
+<span class="flex items-center text-tertiary font-mono-sm text-mono-sm">
+<span class="material-symbols-outlined text-[14px]">check_circle</span>
+</span>
+</div>
+<span class="font-headline-md text-[13px] leading-tight font-medium text-on-surface">Discover</span>
+<span class="font-mono-sm text-mono-sm text-on-surface-variant mt-0.5">SpiderFoot OSINT</span>
+<div class="mt-2 pt-1 border-t border-surface-container-high flex flex-col gap-0.5">
+<div class="flex justify-between font-mono-sm text-[9px] text-on-surface-variant">
+<span>Indexed</span>
+<span class="text-tertiary">312 events</span>
+</div>
+<span class="font-mono-sm text-[9px] text-outline truncate" title="worker-spiderfoot-04">actor: worker-04</span>
+</div>
+</div>
+<!-- Step 2: Normalize -->
+<div class="group cursor-pointer flex flex-col p-space-xs rounded-DEFAULT bg-surface-container border border-surface-container-high hover:border-surface-bright transition-all">
+<div class="flex items-center justify-between mb-1">
+<span class="font-label-caps text-label-caps text-on-surface-variant">STEP 02</span>
+<span class="flex items-center text-tertiary font-mono-sm text-mono-sm">
+<span class="material-symbols-outlined text-[14px]">check_circle</span>
+</span>
+</div>
+<span class="font-headline-md text-[13px] leading-tight font-medium text-on-surface">Normalize</span>
+<span class="font-mono-sm text-mono-sm text-on-surface-variant mt-0.5">DNS Dedupe</span>
+<div class="mt-2 pt-1 border-t border-surface-container-high flex flex-col gap-0.5">
+<div class="flex justify-between font-mono-sm text-[9px] text-on-surface-variant">
+<span>Resolved</span>
+<span class="text-tertiary">41 assets</span>
+</div>
+<span class="font-mono-sm text-[9px] text-outline truncate" title="scope-normalizer-daemon">actor: daemon-dnssync</span>
+</div>
+</div>
+<!-- Step 3: Gate 1 Scope & CDN -->
+<div class="group cursor-pointer flex flex-col p-space-xs rounded-DEFAULT bg-surface-container border border-surface-container-high hover:border-surface-bright transition-all">
+<div class="flex items-center justify-between mb-1">
+<span class="font-label-caps text-label-caps text-on-surface-variant">STEP 03</span>
+<span class="flex items-center text-tertiary font-mono-sm text-mono-sm">
+<span class="material-symbols-outlined text-[14px]">check_circle</span>
+</span>
+</div>
+<span class="font-headline-md text-[13px] leading-tight font-medium text-on-surface">Gate 1: Ingress</span>
+<span class="font-mono-sm text-mono-sm text-on-surface-variant mt-0.5">Edge Filtering</span>
+<div class="mt-2 pt-1 border-t border-surface-container-high flex flex-col gap-0.5">
+<div class="flex justify-between font-mono-sm text-[9px] text-on-surface-variant">
+<span>In Scope</span>
+<span class="text-on-surface">33 (8 quar.)</span>
+</div>
+<span class="font-mono-sm text-[9px] text-outline truncate">rule: SecOps-G1</span>
+</div>
+</div>
+<!-- Step 4: Gate 2 Corroborate -->
+<div class="group cursor-pointer flex flex-col p-space-xs rounded-DEFAULT bg-surface-container border border-surface-container-high hover:border-surface-bright transition-all">
+<div class="flex items-center justify-between mb-1">
+<span class="font-label-caps text-label-caps text-on-surface-variant">STEP 04</span>
+<span class="flex items-center text-tertiary font-mono-sm text-mono-sm">
+<span class="material-symbols-outlined text-[14px]">check_circle</span>
+</span>
+</div>
+<span class="font-headline-md text-[13px] leading-tight font-medium text-on-surface">Gate 2: Attest</span>
+<span class="font-mono-sm text-mono-sm text-on-surface-variant mt-0.5">Multi-source Sync</span>
+<div class="mt-2 pt-1 border-t border-surface-container-high flex flex-col gap-0.5">
+<div class="flex justify-between font-mono-sm text-[9px] text-on-surface-variant">
+<span>Corroborated</span>
+<span class="text-tertiary">29 eligible</span>
+</div>
+<span class="font-mono-sm text-[9px] text-outline truncate">engine: attestation-v2</span>
+</div>
+</div>
+<!-- Step 5: Gate 3 Human Sign-off (ACTIVE ATTENTION) -->
+<div class="group cursor-pointer flex flex-col p-space-xs rounded-DEFAULT bg-primary-container/10 border-2 border-primary-container shadow-[0_0_12px_rgba(245,158,11,0.25)] relative transition-all">
+<div class="absolute -top-2 right-2 bg-primary-container text-on-primary font-label-caps text-[9px] px-1 rounded-DEFAULT tracking-wider">
+          ACTION REQ
+        </div>
+<div class="flex items-center justify-between mb-1">
+<span class="font-label-caps text-label-caps text-primary font-bold">STEP 05</span>
+<span class="flex items-center text-primary-container">
+<span class="material-symbols-outlined text-[15px] animate-pulse">lock_clock</span>
+</span>
+</div>
+<span class="font-headline-md text-[13px] leading-tight font-semibold text-primary">Human Sign-off</span>
+<span class="font-mono-sm text-mono-sm text-on-surface mt-0.5 font-medium">Dual-Key Quorum</span>
+<div class="mt-2 pt-1 border-t border-primary-container/30 flex flex-col gap-0.5">
+<div class="flex justify-between font-mono-sm text-[9px] text-on-surface">
+<span>Target Hash</span>
+<span class="text-primary font-mono-sm font-semibold">3a1b94c0</span>
+</div>
+<span class="font-mono-sm text-[9px] text-primary truncate">Pending 1 signature</span>
+</div>
+</div>
+<!-- Step 6: Enforce Gateway (WAITING) -->
+<div class="group flex flex-col p-space-xs rounded-DEFAULT bg-surface-container-lowest border border-surface-container-high opacity-70">
+<div class="flex items-center justify-between mb-1">
+<span class="font-label-caps text-label-caps text-outline">STEP 06</span>
+<span class="material-symbols-outlined text-[14px] text-outline">hourglass_empty</span>
+</div>
+<span class="font-headline-md text-[13px] leading-tight font-medium text-on-surface-variant">Mesh Enforce</span>
+<span class="font-mono-sm text-mono-sm text-outline mt-0.5">nftables &amp; Envoy</span>
+<div class="mt-2 pt-1 border-t border-surface-container-high flex flex-col gap-0.5">
+<div class="flex justify-between font-mono-sm text-[9px] text-outline">
+<span>Staged Sync</span>
+<span>0/4 nodes</span>
+</div>
+<span class="font-mono-sm text-[9px] text-outline truncate">actor: enforcer-agent</span>
+</div>
+</div>
+<!-- Step 7: TTL & Expiry (WAITING) -->
+<div class="group flex flex-col p-space-xs rounded-DEFAULT bg-surface-container-lowest border border-surface-container-high opacity-60">
+<div class="flex items-center justify-between mb-1">
+<span class="font-label-caps text-label-caps text-outline">STEP 07</span>
+<span class="material-symbols-outlined text-[14px] text-outline">timer</span>
+</div>
+<span class="font-headline-md text-[13px] leading-tight font-medium text-on-surface-variant">TTL &amp; Lease</span>
+<span class="font-mono-sm text-mono-sm text-outline mt-0.5">Auto-Revocation</span>
+<div class="mt-2 pt-1 border-t border-surface-container-high flex flex-col gap-0.5">
+<div class="flex justify-between font-mono-sm text-[9px] text-outline">
+<span>Configured</span>
+<span>4h lease</span>
+</div>
+<span class="font-mono-sm text-[9px] text-outline truncate">warden: vault-pki</span>
+</div>
+</div>
+</div>
+</section>
+<!-- MAIN OPERATIONAL WORKSPACE (2/3 Grid + 1/3 Diagnostic Rail) -->
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-space-lg">
+<!-- LEFT COLUMN: Candidate Policy Diff & Review Queue (8 cols) -->
+<div class="xl:col-span-8 flex flex-col gap-space-lg">
+<!-- PANEL 1: CANDIDATE POLICY DIFF -->
+<div class="bg-surface-container-low border border-surface-container-high rounded-DEFAULT p-space-md shadow-md flex flex-col gap-space-md">
+<!-- Diff Header & Policy Hash -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm pb-space-sm border-b border-surface-container-high">
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-secondary text-[20px]">difference</span>
+<h2 class="font-headline-md text-headline-md font-semibold text-on-surface">Candidate Perimeter Policy Diff</h2>
+<span class="font-label-caps text-label-caps bg-surface-container-highest px-space-xs py-0.5 rounded-DEFAULT text-on-surface-variant">OPA DRAFT #419</span>
+</div>
+<div class="flex items-center gap-space-xs font-mono-sm text-mono-sm text-on-surface-variant">
+<span>Proposed Signature Hash:</span>
+<code class="bg-surface-container-lowest px-space-xs py-0.5 rounded-DEFAULT text-primary font-semibold border border-surface-container-high" id="policy-hash">sha256:3a1b94c088ef7721db591c0e0921fbcd91732e49c704128f117bc0e4f</code>
+<button class="hover:text-primary transition-colors" id="copy-hash-btn" title="Copy Full Hash">
+<span class="material-symbols-outlined text-[14px]">content_copy</span>
+</button>
+<span class="hidden text-tertiary font-mono-sm text-[10px]" id="copy-confirmation">COPIED</span>
+</div>
+</div>
+<!-- Summary Metric Pills -->
+<div class="flex flex-wrap items-center gap-space-xs">
+<span class="flex items-center gap-1 font-mono-sm text-mono-sm bg-tertiary/10 text-tertiary border border-tertiary/30 px-space-xs py-0.5 rounded-DEFAULT">
+<span class="material-symbols-outlined text-[12px]">add</span> +6 added
+            </span>
+<span class="flex items-center gap-1 font-mono-sm text-mono-sm bg-error/10 text-error border border-error/30 px-space-xs py-0.5 rounded-DEFAULT">
+<span class="material-symbols-outlined text-[12px]">remove</span> -1 removed
+            </span>
+<span class="flex items-center gap-1 font-mono-sm text-mono-sm bg-surface-container-high text-on-surface-variant border border-surface-bright px-space-xs py-0.5 rounded-DEFAULT">
+              22 unchanged
+            </span>
+<span class="font-mono-sm text-mono-sm text-outline">Total: 28 rules</span>
+</div>
+</div>
+<!-- Interactive Diff Table -->
+<div class="overflow-x-auto border border-surface-container-high rounded-DEFAULT bg-surface-container-lowest">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container border-b border-surface-container-high font-mono-sm text-mono-sm text-on-surface-variant uppercase">
+<th class="py-2 px-space-sm w-8">Δ</th>
+<th class="py-2 px-space-sm">Target / CIDR</th>
+<th class="py-2 px-space-sm">Proto</th>
+<th class="py-2 px-space-sm">Port(s)</th>
+<th class="py-2 px-space-sm">Canonical Hostname</th>
+<th class="py-2 px-space-sm">Origin Asset</th>
+<th class="py-2 px-space-sm text-center">Corroborated</th>
+<th class="py-2 px-space-sm">Security Verdict</th>
+</tr>
+</thead>
+<tbody class="font-mono-sm text-mono-sm divide-y divide-surface-container-high">
+<!-- Addition Row 1 -->
+<tr class="bg-tertiary/5 hover:bg-tertiary/10 transition-colors">
+<td class="py-2 px-space-sm text-tertiary font-bold">+</td>
+<td class="py-2 px-space-sm text-tertiary font-semibold">198.51.100.0/24</td>
+<td class="py-2 px-space-sm text-on-surface">TCP/UDP</td>
+<td class="py-2 px-space-sm text-on-surface">443, 500, 4500</td>
+<td class="py-2 px-space-sm text-on-surface">vpn-gw02.globex.internal</td>
+<td class="py-2 px-space-sm text-on-surface-variant">asset-db://vpn-primary</td>
+<td class="py-2 px-space-sm text-center">
+<span class="bg-surface-container-high px-1.5 py-0.5 rounded-DEFAULT text-tertiary font-semibold border border-tertiary/30">4/4 sources</span>
+</td>
+<td class="py-2 px-space-sm">
+<span class="inline-flex items-center gap-1 text-tertiary font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span> ALLOW: CORE_MESH
+                  </span>
+</td>
+</tr>
+<!-- Addition Row 2 -->
+<tr class="bg-tertiary/5 hover:bg-tertiary/10 transition-colors">
+<td class="py-2 px-space-sm text-tertiary font-bold">+</td>
+<td class="py-2 px-space-sm text-tertiary font-semibold">198.51.100.42/32</td>
+<td class="py-2 px-space-sm text-on-surface">UDP</td>
+<td class="py-2 px-space-sm text-on-surface">1194</td>
+<td class="py-2 px-space-sm text-on-surface">ovpn-worker-east.globex.internal</td>
+<td class="py-2 px-space-sm text-on-surface-variant">spiderfoot://dns-resolve</td>
+<td class="py-2 px-space-sm text-center">
+<span class="bg-surface-container-high px-1.5 py-0.5 rounded-DEFAULT text-tertiary font-semibold border border-tertiary/30">3/4 sources</span>
+</td>
+<td class="py-2 px-space-sm">
+<span class="inline-flex items-center gap-1 text-tertiary font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span> ALLOW: TUNNEL_IN
+                  </span>
+</td>
+</tr>
+<!-- Addition Row 3 -->
+<tr class="bg-tertiary/5 hover:bg-tertiary/10 transition-colors">
+<td class="py-2 px-space-sm text-tertiary font-bold">+</td>
+<td class="py-2 px-space-sm text-tertiary font-semibold">198.51.100.89/32</td>
+<td class="py-2 px-space-sm text-on-surface">TCP</td>
+<td class="py-2 px-space-sm text-on-surface">8443, 9092</td>
+<td class="py-2 px-space-sm text-on-surface">kafka-broker.globex.internal</td>
+<td class="py-2 px-space-sm text-on-surface-variant">agent://mTLS-stream</td>
+<td class="py-2 px-space-sm text-center">
+<span class="bg-surface-container-high px-1.5 py-0.5 rounded-DEFAULT text-primary font-semibold border border-primary/30">2/4 sources</span>
+</td>
+<td class="py-2 px-space-sm">
+<span class="inline-flex items-center gap-1 text-tertiary font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span> ALLOW: AUDIT_TELEMETRY
+                  </span>
+</td>
+</tr>
+<!-- Removal Row (De-scoped endpoint) -->
+<tr class="bg-error/5 hover:bg-error/10 transition-colors">
+<td class="py-2 px-space-sm text-error font-bold">-</td>
+<td class="py-2 px-space-sm text-error line-through">198.51.99.12/32</td>
+<td class="py-2 px-space-sm text-outline">TCP</td>
+<td class="py-2 px-space-sm text-outline">8080</td>
+<td class="py-2 px-space-sm text-outline line-through">legacy-stage-vpn.globex.internal</td>
+<td class="py-2 px-space-sm text-outline">deprecate-rfc://991</td>
+<td class="py-2 px-space-sm text-center">
+<span class="bg-surface-container-high px-1.5 py-0.5 rounded-DEFAULT text-error font-semibold border border-error/30">0/4 stale</span>
+</td>
+<td class="py-2 px-space-sm">
+<span class="inline-flex items-center gap-1 text-error font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-error"></span> REVOKED: DECOMMISSIONED
+                  </span>
+</td>
+</tr>
+<!-- Neutral Context Row -->
+<tr class="bg-surface-container-lowest/50 text-on-surface-variant opacity-80">
+<td class="py-2 px-space-sm text-outline font-mono-sm">·</td>
+<td class="py-2 px-space-sm font-mono-sm">198.51.100.1/32</td>
+<td class="py-2 px-space-sm">TCP</td>
+<td class="py-2 px-space-sm">443</td>
+<td class="py-2 px-space-sm">iam.globex.internal</td>
+<td class="py-2 px-space-sm">core-baseline</td>
+<td class="py-2 px-space-sm text-center">
+<span class="bg-surface-container-high px-1.5 py-0.5 rounded-DEFAULT text-on-surface-variant">4/4 verified</span>
+</td>
+<td class="py-2 px-space-sm">
+<span class="text-on-surface-variant">UNCHANGED: BASELINE</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Collapsible Firewall Ruleset Viewer (Rego/nftables) -->
+<div class="border border-surface-container-high rounded-DEFAULT bg-surface-container overflow-hidden">
+<button class="w-full flex items-center justify-between p-space-sm bg-surface-container hover:bg-surface-container-high transition-colors text-left" id="toggle-rego">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-secondary text-[16px]">code</span>
+<span class="font-mono-sm text-mono-sm font-semibold uppercase text-on-surface">Compiled nftables / OPA Rego Artifact (payload_staged.rego)</span>
+</div>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant transition-transform" id="rego-arrow">expand_more</span>
+</button>
+<div class="hidden border-t border-surface-container-high bg-surface-container-lowest p-space-sm font-mono-sm text-mono-sm text-secondary overflow-x-auto leading-relaxed" id="rego-code-block">
+<pre class="text-[11px] leading-4 text-on-surface">package artrekha.cell02.perimeter
+
+default allow = false
+
+# Stage Signature Ref: sha256:3a1b94c088ef7721db591c0e0921fbcd91732e49c704128f117bc0e4f
+# Dual Key Authorization Required: SECLEAD APPROVER != scope_editor
+
+allow {
+    input.transport.protocol == "tcp"
+    input.destination.ip in {"198.51.100.0/24", "198.51.100.89"}
+    input.destination.port in {443, 500, 4500, 8443, 9092}
+    valid_mtls_client_san(input.peer_certificate.san)
+}
+
+allow {
+    input.transport.protocol == "udp"
+    input.destination.ip == "198.51.100.42"
+    input.destination.port == 1194
+    artrekha_wireguard_token_valid(input.auth_headers)
+}</pre>
+</div>
+</div>
+<!-- "APPROVE AND SIGN" WORKFLOW CARD -->
+<div class="p-space-md rounded-DEFAULT bg-surface-container border border-primary-container/40 shadow-sm flex flex-col gap-space-sm">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-xs border-b border-surface-container-high pb-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[20px]">verified_user</span>
+<span class="font-headline-md text-headline-md font-semibold text-primary">Cryptographic Gate 3 Authorization</span>
+</div>
+<span class="font-mono-sm text-mono-sm text-tertiary flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">shield</span> Dual-Auth Rules Validated
+            </span>
+</div>
+<div class="bg-surface-container-low p-space-xs rounded-DEFAULT border border-surface-container-high text-on-surface-variant font-mono-sm text-mono-sm flex flex-col sm:flex-row sm:items-center justify-between gap-space-xs">
+<div>
+<span class="text-on-surface font-semibold">Dual-authorization policy:</span> Current operator <code class="text-primary font-semibold">approver@artrekha.internal</code> is eligible to sign. Last scope editor was <code class="text-on-surface font-semibold">bob.vance [L3]</code> on commit <code class="text-secondary font-semibold">8f4c2e</code>.
+            </div>
+<span class="text-tertiary bg-tertiary/10 border border-tertiary/20 px-1 py-0.5 rounded-DEFAULT text-[10px] uppercase font-bold shrink-0">Operator Separation Verified</span>
+</div>
+<!-- Justification Rationale -->
+<div class="flex flex-col gap-1">
+<label class="font-mono-sm text-mono-sm uppercase text-on-surface font-semibold flex justify-between" for="sign-rationale">
+<span>Approval Justification &amp; RFC Reference <span class="text-primary">*</span></span>
+<span class="text-outline">MIN 15 CHARS</span>
+</label>
+<textarea class="w-full bg-surface-container-lowest border border-surface-container-high focus:border-primary-container focus:outline-none p-space-xs rounded-DEFAULT font-mono-sm text-mono-sm text-on-surface placeholder:text-outline" id="sign-rationale" placeholder="Enter justification for perimeter scope expansion (e.g., Authorized Globex SecOps RFC-8812, ticket SEC-4029)..." rows="2"></textarea>
+</div>
+<!-- Challenge Confirmation & Action Buttons -->
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-space-md pt-space-xs">
+<div class="flex flex-col gap-1 w-full md:w-80">
+<label class="font-mono-sm text-mono-sm text-on-surface font-semibold flex items-center gap-1" for="hash-challenge">
+<span>Confirmation Challenge</span>
+<span class="text-on-surface-variant font-normal">(Type first 8 chars of hash: <code class="text-primary font-bold">3a1b94c0</code>)</span>
+</label>
+<div class="relative">
+<input class="w-full bg-surface-container-lowest border border-surface-container-high focus:border-primary-container focus:outline-none px-space-xs py-1.5 rounded-DEFAULT font-mono-sm text-mono-sm uppercase text-primary tracking-widest font-bold" id="hash-challenge" maxlength="8" placeholder="3a1b94c0" type="text"/>
+<span class="absolute right-2 top-2 text-[14px] material-symbols-outlined text-outline" id="hash-match-status">pending</span>
+</div>
+</div>
+<div class="flex items-center gap-space-sm">
+<button class="px-space-md py-1.5 rounded-DEFAULT bg-surface-container-high border border-surface-bright text-on-surface hover:text-error hover:border-error transition-all font-mono-sm text-mono-sm uppercase tracking-wider font-semibold" id="reject-draft-btn" type="button">
+                Reject &amp; Send to Draft
+              </button>
+<button class="opacity-50 cursor-not-allowed px-space-md py-1.5 rounded-DEFAULT bg-primary-container text-on-primary-container font-mono-sm text-mono-sm font-semibold uppercase tracking-wider shadow-sm flex items-center gap-space-xs transition-all hover:brightness-110" disabled="" id="approve-sign-btn" type="button">
+<span class="material-symbols-outlined text-[16px]">key</span>
+<span>Approve &amp; Push to Enforcers</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- PANEL 2: REVIEW QUEUE (Candidate Targets in Staging) -->
+<div class="bg-surface-container-low border border-surface-container-high rounded-DEFAULT p-space-md shadow-md flex flex-col gap-space-md">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-xs pb-space-sm border-b border-surface-container-high">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary text-[20px]">dynamic_form</span>
+<h2 class="font-headline-md text-headline-md font-semibold text-on-surface">Candidate Review Queue</h2>
+<span class="font-mono-sm text-mono-sm bg-primary/10 text-primary border border-primary/30 px-space-xs py-0.5 rounded-DEFAULT font-semibold">4 Staged Ingress Targets</span>
+</div>
+<span class="font-mono-sm text-mono-sm text-on-surface-variant">Auto-ingested via MCP Telemetry &amp; OSINT</span>
+</div>
+<!-- Invalidation Warning Notice -->
+<div class="bg-surface-container p-space-xs rounded-DEFAULT border-l-2 border-primary-container flex items-start gap-space-xs text-on-surface-variant font-mono-sm text-mono-sm">
+<span class="material-symbols-outlined text-primary text-[18px] shrink-0">info</span>
+<span><span class="text-on-surface font-semibold">Staging notice:</span> Promoting or rejecting a target modifies the working candidate delta, invalidates policy hash <code class="text-primary">3a1b94c0</code>, and resets Gate 3 signature challenge.</span>
+</div>
+<!-- Table of Review Queue Items -->
+<div class="overflow-x-auto border border-surface-container-high rounded-DEFAULT bg-surface-container-lowest">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container border-b border-surface-container-high font-mono-sm text-mono-sm text-on-surface-variant uppercase">
+<th class="py-2 px-space-sm">Target Value</th>
+<th class="py-2 px-space-sm">Kind</th>
+<th class="py-2 px-space-sm">Source Pipeline</th>
+<th class="py-2 px-space-sm">Confidence &amp; Telemetry Detail</th>
+<th class="py-2 px-space-sm">Ingested</th>
+<th class="py-2 px-space-sm text-right">Actions</th>
+</tr>
+</thead>
+<tbody class="font-mono-sm text-mono-sm divide-y divide-surface-container-high" id="queue-body">
+<!-- Item 1 -->
+<tr class="hover:bg-surface-container/40 transition-colors">
+<td class="py-2.5 px-space-sm font-semibold text-secondary">telemetry-gw.globex.internal</td>
+<td class="py-2.5 px-space-sm"><span class="px-1.5 py-0.5 bg-surface-container rounded-DEFAULT text-on-surface">Host</span></td>
+<td class="py-2.5 px-space-sm text-on-surface">Autonomous Agent</td>
+<td class="py-2.5 px-space-sm text-on-surface-variant">
+<div class="flex items-center gap-1.5">
+<span class="text-tertiary font-bold">98%</span>
+<span class="truncate max-w-[280px]">Observed in mTLS handshake telemetry via LiteLLM egress</span>
+</div>
+</td>
+<td class="py-2.5 px-space-sm text-outline">12m ago</td>
+<td class="py-2.5 px-space-sm text-right">
+<div class="inline-flex items-center gap-1">
+<button class="action-promote px-space-xs py-0.5 rounded-DEFAULT bg-tertiary/10 text-tertiary border border-tertiary/30 hover:bg-tertiary hover:text-on-tertiary font-semibold transition-all">Promote</button>
+<button class="action-reject px-space-xs py-0.5 rounded-DEFAULT bg-error/10 text-error border border-error/30 hover:bg-error hover:text-on-error font-semibold transition-all">Reject</button>
+</div>
+</td>
+</tr>
+<!-- Item 2 -->
+<tr class="hover:bg-surface-container/40 transition-colors">
+<td class="py-2.5 px-space-sm font-semibold text-secondary">198.51.100.88</td>
+<td class="py-2.5 px-space-sm"><span class="px-1.5 py-0.5 bg-surface-container rounded-DEFAULT text-on-surface">IP</span></td>
+<td class="py-2.5 px-space-sm text-on-surface">SpiderFoot OSINT</td>
+<td class="py-2.5 px-space-sm text-on-surface-variant">
+<div class="flex items-center gap-1.5">
+<span class="text-primary font-bold">84%</span>
+<span class="truncate max-w-[280px]">Active listening port 8443 with matching Globex wildcard cert</span>
+</div>
+</td>
+<td class="py-2.5 px-space-sm text-outline">24m ago</td>
+<td class="py-2.5 px-space-sm text-right">
+<div class="inline-flex items-center gap-1">
+<button class="action-promote px-space-xs py-0.5 rounded-DEFAULT bg-tertiary/10 text-tertiary border border-tertiary/30 hover:bg-tertiary hover:text-on-tertiary font-semibold transition-all">Promote</button>
+<button class="action-reject px-space-xs py-0.5 rounded-DEFAULT bg-error/10 text-error border border-error/30 hover:bg-error hover:text-on-error font-semibold transition-all">Reject</button>
+</div>
+</td>
+</tr>
+<!-- Item 3 -->
+<tr class="hover:bg-surface-container/40 transition-colors">
+<td class="py-2.5 px-space-sm font-semibold text-secondary">vpn-backup.globex-ext.net</td>
+<td class="py-2.5 px-space-sm"><span class="px-1.5 py-0.5 bg-surface-container rounded-DEFAULT text-on-surface">Host</span></td>
+<td class="py-2.5 px-space-sm text-on-surface">Enforcer Refusal</td>
+<td class="py-2.5 px-space-sm text-on-surface-variant">
+<div class="flex items-center gap-1.5">
+<span class="text-primary font-bold">76%</span>
+<span class="truncate max-w-[280px]">Attempted egress from Initech proxy blocked at perimeter</span>
+</div>
+</td>
+<td class="py-2.5 px-space-sm text-outline">41m ago</td>
+<td class="py-2.5 px-space-sm text-right">
+<div class="inline-flex items-center gap-1">
+<button class="action-promote px-space-xs py-0.5 rounded-DEFAULT bg-tertiary/10 text-tertiary border border-tertiary/30 hover:bg-tertiary hover:text-on-tertiary font-semibold transition-all">Promote</button>
+<button class="action-reject px-space-xs py-0.5 rounded-DEFAULT bg-error/10 text-error border border-error/30 hover:bg-error hover:text-on-error font-semibold transition-all">Reject</button>
+</div>
+</td>
+</tr>
+<!-- Item 4 -->
+<tr class="hover:bg-surface-container/40 transition-colors">
+<td class="py-2.5 px-space-sm font-semibold text-secondary">/v2/internal/auth</td>
+<td class="py-2.5 px-space-sm"><span class="px-1.5 py-0.5 bg-surface-container rounded-DEFAULT text-on-surface">Scan Req</span></td>
+<td class="py-2.5 px-space-sm text-on-surface">MCP Gateway</td>
+<td class="py-2.5 px-space-sm text-on-surface-variant">
+<div class="flex items-center gap-1.5">
+<span class="text-tertiary font-bold">92%</span>
+<span class="truncate max-w-[280px]">Discovered by Tyk MCP discovery crawler during perimeter sweep</span>
+</div>
+</td>
+<td class="py-2.5 px-space-sm text-outline">1h 05m ago</td>
+<td class="py-2.5 px-space-sm text-right">
+<div class="inline-flex items-center gap-1">
+<button class="action-promote px-space-xs py-0.5 rounded-DEFAULT bg-tertiary/10 text-tertiary border border-tertiary/30 hover:bg-tertiary hover:text-on-tertiary font-semibold transition-all">Promote</button>
+<button class="action-reject px-space-xs py-0.5 rounded-DEFAULT bg-error/10 text-error border border-error/30 hover:bg-error hover:text-on-error font-semibold transition-all">Reject</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<!-- RIGHT COLUMN: Diagnostic Rail & Integrity Monitors (4 cols) -->
+<div class="xl:col-span-4 flex flex-col gap-space-lg">
+<!-- ENFORCEMENT LAYERS INTEGRITY CHECKLIST -->
+<div class="bg-surface-container-low border border-surface-container-high rounded-DEFAULT p-space-md shadow-md flex flex-col gap-space-sm">
+<div class="flex items-center justify-between pb-space-xs border-b border-surface-container-high">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-secondary text-[18px]">verified</span>
+<h3 class="font-headline-md text-headline-md font-semibold text-on-surface">Enforcement Plane Layers</h3>
+</div>
+<span class="font-mono-sm text-mono-sm text-tertiary font-semibold">ALL 6 SYNCED</span>
+</div>
+<div class="flex flex-col gap-space-xs font-mono-sm text-mono-sm pt-space-xs">
+<!-- Layer 1 -->
+<div class="flex items-center justify-between p-space-xs bg-surface-container rounded-DEFAULT border border-surface-container-high">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-tertiary text-[16px]">check_circle</span>
+<span class="text-on-surface font-medium">Network Policy Loaded</span>
+</div>
+<span class="text-outline font-mono-sm text-[10px]">sha256:d8a9e4</span>
+</div>
+<!-- Layer 2 -->
+<div class="flex items-center justify-between p-space-xs bg-surface-container rounded-DEFAULT border border-surface-container-high">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-tertiary text-[16px]">check_circle</span>
+<span class="text-on-surface font-medium">DNS Pinning (CoreDNS)</span>
+</div>
+<span class="text-tertiary font-mono-sm text-[10px]">UNBOUND PIN</span>
+</div>
+<!-- Layer 3 -->
+<div class="flex items-center justify-between p-space-xs bg-surface-container rounded-DEFAULT border border-surface-container-high">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-tertiary text-[16px]">check_circle</span>
+<span class="text-on-surface font-medium">IPv6 Sysctl Enforce</span>
+</div>
+<span class="text-on-surface-variant font-mono-sm text-[10px]">HARD DISABLED</span>
+</div>
+<!-- Layer 4 -->
+<div class="flex items-center justify-between p-space-xs bg-surface-container rounded-DEFAULT border border-surface-container-high">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-tertiary text-[16px]">check_circle</span>
+<span class="text-on-surface font-medium">MCP Gateway Keys</span>
+</div>
+<span class="text-secondary font-mono-sm text-[10px]">42 TOOLS / ED25519</span>
+</div>
+<!-- Layer 5 -->
+<div class="flex items-center justify-between p-space-xs bg-surface-container rounded-DEFAULT border border-surface-container-high">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-tertiary text-[16px]">check_circle</span>
+<span class="text-on-surface font-medium">ARTEX Scope Mirror</span>
+</div>
+<span class="text-tertiary font-mono-sm text-[10px]">0ms DELTA</span>
+</div>
+<!-- Layer 6 -->
+<div class="flex items-center justify-between p-space-xs bg-surface-container rounded-DEFAULT border border-surface-container-high">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-tertiary text-[16px]">check_circle</span>
+<span class="text-on-surface font-medium">Drift Detector Mode</span>
+</div>
+<span class="text-tertiary font-mono-sm text-[10px]">0 ROWS (STRICT)</span>
+</div>
+</div>
+</div>
+<!-- RECENT DECISIONS REAL-TIME TIMELINE -->
+<div class="bg-surface-container-low border border-surface-container-high rounded-DEFAULT p-space-md shadow-md flex flex-col gap-space-sm">
+<div class="flex items-center justify-between pb-space-xs border-b border-surface-container-high">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-secondary text-[18px]">stream</span>
+<h3 class="font-headline-md text-headline-md font-semibold text-on-surface">Recent Enforcer Decisions</h3>
+</div>
+<span class="flex items-center gap-1 font-mono-sm text-mono-sm text-tertiary">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary animate-ping"></span> LIVE
+          </span>
+</div>
+<div class="flex flex-col gap-2 font-mono-sm text-mono-sm pt-space-xs">
+<!-- Event 1 -->
+<div class="p-space-xs bg-surface-container-lowest border-l-2 border-tertiary rounded-r-DEFAULT flex flex-col gap-0.5">
+<div class="flex items-center justify-between text-[10px]">
+<span class="text-tertiary font-bold">ALLOW [Rule #44]</span>
+<span class="text-outline">14:02:18 UTC</span>
+</div>
+<div class="text-on-surface font-semibold">198.51.100.42:443</div>
+<span class="text-on-surface-variant text-[10px]">SpiderFoot Crawler • In-scope verified</span>
+</div>
+<!-- Event 2 -->
+<div class="p-space-xs bg-surface-container-lowest border-l-2 border-error rounded-r-DEFAULT flex flex-col gap-0.5">
+<div class="flex items-center justify-between text-[10px]">
+<span class="text-error font-bold">DENY [Rule #01]</span>
+<span class="text-outline">14:01:55 UTC</span>
+</div>
+<div class="text-on-surface font-semibold">198.51.99.12:8080</div>
+<span class="text-error text-[10px]">Tyk Gateway • Egress target outside active scope CIDR</span>
+</div>
+<!-- Event 3 -->
+<div class="p-space-xs bg-surface-container-lowest border-l-2 border-tertiary rounded-r-DEFAULT flex flex-col gap-0.5">
+<div class="flex items-center justify-between text-[10px]">
+<span class="text-tertiary font-bold">ALLOW [Rule #12]</span>
+<span class="text-outline">13:58:30 UTC</span>
+</div>
+<div class="text-on-surface font-semibold">vpn-gw02.globex.internal:500</div>
+<span class="text-on-surface-variant text-[10px]">Artrekha Enforcer • Dual mTLS session active</span>
+</div>
+<!-- Event 4 -->
+<div class="p-space-xs bg-surface-container-lowest border-l-2 border-primary rounded-r-DEFAULT flex flex-col gap-0.5">
+<div class="flex items-center justify-between text-[10px]">
+<span class="text-primary font-bold">QUARANTINE [Gate 1]</span>
+<span class="text-outline">13:54:12 UTC</span>
+</div>
+<div class="text-on-surface font-semibold">auth-mirror.cdn-edge.net</div>
+<span class="text-on-surface-variant text-[10px]">Gate Ingress Filter • Shared CDN anycast IP matched</span>
+</div>
+</div>
+</div>
+<!-- QUARANTINED TARGETS COLLAPSIBLE PANEL -->
+<div class="bg-surface-container-low border border-surface-container-high rounded-DEFAULT p-space-md shadow-md flex flex-col gap-space-sm">
+<button class="w-full flex items-center justify-between pb-space-xs border-b border-surface-container-high text-left" id="toggle-quarantine">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-error text-[18px]">gpp_maybe</span>
+<h3 class="font-headline-md text-headline-md font-semibold text-on-surface">Quarantined Targets</h3>
+<span class="font-mono-sm text-mono-sm bg-error/10 text-error border border-error/30 px-space-xs py-0.5 rounded-DEFAULT font-semibold">8 Isolated</span>
+</div>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant transition-transform" id="quarantine-arrow">expand_more</span>
+</button>
+<div class="flex flex-col gap-space-xs font-mono-sm text-mono-sm pt-space-xs" id="quarantine-list">
+<div class="p-space-xs bg-surface-container rounded-DEFAULT border border-surface-container-high flex flex-col gap-0.5">
+<div class="flex items-center justify-between">
+<span class="text-on-surface font-medium truncate">cloudflare-edge-anycast.net</span>
+<span class="text-error bg-error/10 text-[9px] px-1 py-0.5 rounded font-bold">GATE 1 FILTER</span>
+</div>
+<span class="text-outline text-[10px]">REASON: SHARED CDN / MULTI-TENANT IP POOL</span>
+</div>
+<div class="p-space-xs bg-surface-container rounded-DEFAULT border border-surface-container-high flex flex-col gap-0.5">
+<div class="flex items-center justify-between">
+<span class="text-on-surface font-medium truncate">corp-dev.globex.internal</span>
+<span class="text-error bg-error/10 text-[9px] px-1 py-0.5 rounded font-bold">GATE 2 FILTER</span>
+</div>
+<span class="text-outline text-[10px]">REASON: EXCLUDED DOMAIN WILDCARD (*.dev prohibited)</span>
+</div>
+<div class="p-space-xs bg-surface-container rounded-DEFAULT border border-surface-container-high flex flex-col gap-0.5">
+<div class="flex items-center justify-between">
+<span class="text-on-surface font-medium truncate">198.51.98.4</span>
+<span class="text-error bg-error/10 text-[9px] px-1 py-0.5 rounded font-bold">STALE RECORD</span>
+</div>
+<span class="text-outline text-[10px]">REASON: DNS UNBOUND TIMEOUT / TTL EXPIRED 14d</span>
+</div>
+<div class="p-space-xs bg-surface-container rounded-DEFAULT border border-surface-container-high flex flex-col gap-0.5">
+<div class="flex items-center justify-between">
+<span class="text-on-surface font-medium truncate">vpn-temp-worker01.aws.internal</span>
+<span class="text-error bg-error/10 text-[9px] px-1 py-0.5 rounded font-bold">NON-CORROBORATED</span>
+</div>
+<span class="text-outline text-[10px]">REASON: SINGLE SOURCE (Unverified OSINT report)</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- COMPACT MODAL PROMPT FOR STAGING PROMOTION/REJECTION (Hidden by default) -->
+<div class="hidden fixed inset-0 z-50 flex items-center justify-center bg-surface-container-lowest/80 backdrop-blur-sm p-4" id="review-action-modal">
+<div class="bg-surface-container-low border-2 border-primary-container p-space-md rounded-DEFAULT max-w-md w-full shadow-2xl flex flex-col gap-space-sm">
+<div class="flex items-center justify-between pb-space-xs border-b border-surface-container-high">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[20px]">rate_review</span>
+<span class="font-headline-md text-headline-md font-semibold text-on-surface" id="modal-title">Target Review</span>
+</div>
+<button class="text-on-surface-variant hover:text-on-surface" id="close-modal-btn">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+<p class="font-mono-sm text-mono-sm text-on-surface-variant leading-relaxed" id="modal-desc">
+        You are about to modify the staged policy scope. Adding this target will reset candidate hash and require re-authorization.
+      </p>
+<div class="flex flex-col gap-1">
+<label class="font-mono-sm text-mono-sm text-on-surface uppercase font-semibold" for="review-note">Reviewer Notes (Optional)</label>
+<input class="w-full bg-surface-container-lowest border border-surface-container-high focus:border-primary-container focus:outline-none p-space-xs rounded-DEFAULT font-mono-sm text-mono-sm text-on-surface" id="review-note" placeholder="e.g., Verified DNS ownership via internal IPAM" type="text"/>
+</div>
+<div class="flex items-center justify-end gap-space-xs pt-space-xs">
+<button class="px-space-sm py-1 rounded-DEFAULT bg-surface-container-high text-on-surface font-mono-sm text-mono-sm uppercase font-semibold" id="cancel-modal-btn">Cancel</button>
+<button class="px-space-sm py-1 rounded-DEFAULT bg-primary-container text-on-primary-container font-mono-sm text-mono-sm uppercase font-bold" id="confirm-modal-btn">Apply Scope Change</button>
+</div>
+</div>
+</div>
+<!-- FOOTER DIAGNOSTIC BAR -->
+<footer class="mt-space-sm bg-surface-container-low border border-surface-container-high rounded-DEFAULT p-space-sm flex flex-col md:flex-row md:items-center justify-between gap-space-sm text-on-surface-variant font-mono-sm text-mono-sm shadow-sm">
+<div class="flex flex-wrap items-center gap-space-md">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-tertiary">key</span>
+<span>SIGNING KEY:</span>
+<code class="text-on-surface font-semibold">ED25519:7F:3A:99:B2:1A:C4:00:88:2E:91</code>
+</div>
+<div class="hidden sm:inline text-surface-bright">•</div>
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-secondary">router</span>
+<span>GATEWAY HEARTBEAT:</span>
+<span class="text-secondary font-medium">artrekha-enforcer-cell02 (RTT: 0.8ms, TLS 1.3)</span>
+</div>
+</div>
+<div class="flex flex-wrap items-center gap-space-md">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-tertiary"></span>
+<span class="text-on-surface font-medium">WebSocket 0 drops</span>
+</div>
+<div class="hidden sm:inline text-surface-bright">•</div>
+<div class="text-outline">
+        OPA v0.68.0-strict
+      </div>
+</div>
+</footer>
+</div>
+<!-- INTERACTIVE SCRIPTS FOR PROTOCOL BEHAVIOR -->
+<script>
+  (function initScopeGovernance() {
+    const requiredHash = '3a1b94c0';
+    const hashInput = document.getElementById('hash-challenge');
+    const rationaleInput = document.getElementById('sign-rationale');
+    const approveBtn = document.getElementById('approve-sign-btn');
+    const matchStatus = document.getElementById('hash-match-status');
+    const copyHashBtn = document.getElementById('copy-hash-btn');
+    const copyConfirm = document.getElementById('copy-confirmation');
+
+    // Rego Collapsible Viewer
+    const toggleRegoBtn = document.getElementById('toggle-rego');
+    const regoBlock = document.getElementById('rego-code-block');
+    const regoArrow = document.getElementById('rego-arrow');
+
+    toggleRegoBtn.addEventListener('click', () => {
+      const isHidden = regoBlock.classList.contains('hidden');
+      if (isHidden) {
+        regoBlock.classList.remove('hidden');
+        regoArrow.classList.add('rotate-180');
+      } else {
+        regoBlock.classList.add('hidden');
+        regoArrow.classList.remove('rotate-180');
+      }
+    });
+
+    // Quarantined Targets Collapsible
+    const toggleQuarantineBtn = document.getElementById('toggle-quarantine');
+    const quarantineList = document.getElementById('quarantine-list');
+    const quarantineArrow = document.getElementById('quarantine-arrow');
+
+    toggleQuarantineBtn.addEventListener('click', () => {
+      const isHidden = quarantineList.classList.contains('hidden');
+      if (isHidden) {
+        quarantineList.classList.remove('hidden');
+        quarantineArrow.classList.add('rotate-180');
+      } else {
+        quarantineList.classList.add('hidden');
+        quarantineArrow.classList.remove('rotate-180');
+      }
+    });
+
+    // Hash Challenge Verification
+    function validateGate3() {
+      const hashVal = hashInput.value.trim().toLowerCase();
+      const hasRationale = rationaleInput.value.trim().length >= 15;
+      const isHashCorrect = hashVal === requiredHash;
+
+      if (isHashCorrect) {
+        matchStatus.textContent = 'check_circle';
+        matchStatus.className = 'absolute right-2 top-2 text-[14px] material-symbols-outlined text-tertiary';
+      } else if (hashVal.length > 0) {
+        matchStatus.textContent = 'cancel';
+        matchStatus.className = 'absolute right-2 top-2 text-[14px] material-symbols-outlined text-error';
+      } else {
+        matchStatus.textContent = 'pending';
+        matchStatus.className = 'absolute right-2 top-2 text-[14px] material-symbols-outlined text-outline';
+      }
+
+      if (isHashCorrect && hasRationale) {
+        approveBtn.disabled = false;
+        approveBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        approveBtn.classList.add('shadow-[0_0_12px_rgba(245,158,11,0.4)]');
+      } else {
+        approveBtn.disabled = true;
+        approveBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        approveBtn.classList.remove('shadow-[0_0_12px_rgba(245,158,11,0.4)]');
+      }
+    }
+
+    hashInput.addEventListener('input', validateGate3);
+    rationaleInput.addEventListener('input', validateGate3);
+
+    // Copy Full Hash
+    copyHashBtn.addEventListener('click', () => {
+      const hashText = document.getElementById('policy-hash').textContent;
+      navigator.clipboard.writeText(hashText).then(() => {
+        copyConfirm.classList.remove('hidden');
+        setTimeout(() => copyConfirm.classList.add('hidden'), 2000);
+      });
+    });
+
+    // Approve Button Action Simulation
+    approveBtn.addEventListener('click', () => {
+      approveBtn.innerHTML = '<span class="material-symbols-outlined text-[16px] animate-spin">refresh</span><span>Transmitting Ed25519 Payload...</span>';
+      setTimeout(() => {
+        approveBtn.innerHTML = '<span class="material-symbols-outlined text-[16px] text-on-primary">check_circle</span><span>Enforced on 4 Nodes</span>';
+        approveBtn.classList.remove('bg-primary-container');
+        approveBtn.classList.add('bg-tertiary-container', 'text-on-tertiary-container');
+      }, 1400);
+    });
+
+    // Review Modal Interactions
+    const modal = document.getElementById('review-action-modal');
+    const modalTitle = document.getElementById('modal-title');
+    const modalDesc = document.getElementById('modal-desc');
+    const closeModalBtn = document.getElementById('close-modal-btn');
+    const cancelModalBtn = document.getElementById('cancel-modal-btn');
+    const confirmModalBtn = document.getElementById('confirm-modal-btn');
+    let activeRow = null;
+
+    document.querySelectorAll('.action-promote').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        activeRow = e.target.closest('tr');
+        const targetName = activeRow.cells[0].textContent;
+        modalTitle.textContent = 'Promote to Candidate Scope';
+        modalDesc.textContent = `Promote target '${targetName}' into candidate draft? This will recalculate the policy hash and prompt re-signing.`;
+        confirmModalBtn.className = 'px-space-sm py-1 rounded-DEFAULT bg-tertiary text-on-tertiary font-mono-sm text-mono-sm uppercase font-bold';
+        confirmModalBtn.textContent = 'Confirm Promotion';
+        modal.classList.remove('hidden');
+      });
+    });
+
+    document.querySelectorAll('.action-reject').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        activeRow = e.target.closest('tr');
+        const targetName = activeRow.cells[0].textContent;
+        modalTitle.textContent = 'Reject and Quarantine Target';
+        modalDesc.textContent = `Quarantine '${targetName}'? Target will be moved to isolated Gate list with an enforcer denial drop rule.`;
+        confirmModalBtn.className = 'px-space-sm py-1 rounded-DEFAULT bg-error text-on-error font-mono-sm text-mono-sm uppercase font-bold';
+        confirmModalBtn.textContent = 'Confirm Rejection';
+        modal.classList.remove('hidden');
+      });
+    });
+
+    function hideModal() {
+      modal.classList.add('hidden');
+      activeRow = null;
+    }
+
+    closeModalBtn.addEventListener('click', hideModal);
+    cancelModalBtn.addEventListener('click', hideModal);
+
+    confirmModalBtn.addEventListener('click', () => {
+      if (activeRow) {
+        activeRow.style.opacity = '0.3';
+        activeRow.style.pointerEvents = 'none';
+        const actionsCell = activeRow.cells[activeRow.cells.length - 1];
+        actionsCell.innerHTML = '<span class="text-outline font-mono-sm text-[10px]">PROCESSED</span>';
+      }
+      hideModal();
+    });
+
+    // Emergency Lockdown Button Simulation
+    const lockdownBtn = document.getElementById('lockdown-btn');
+    let locked = false;
+    lockdownBtn.addEventListener('click', () => {
+      if (!locked) {
+        if (confirm('CRITICAL ACTION: Freeze all cell-02 ingress traffic and drop VPN routes immediately?')) {
+          locked = true;
+          lockdownBtn.innerHTML = '<span class="material-symbols-outlined text-[15px]">lock</span><span>Cell Frozen</span>';
+          lockdownBtn.classList.remove('bg-error-container/20', 'text-error');
+          lockdownBtn.classList.add('bg-error', 'text-on-error');
+        }
+      }
+    });
+
+  })();
+</script></main></div></body></html>

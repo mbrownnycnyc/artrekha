@@ -1,0 +1,6 @@
+apiVersion: v2
+name: artrekha
+description: Portable Artrekha contained assessment control plane with low-OSI NetworkPolicy enforcement, Argus research rail, and RunPod v2 GPU governance.
+type: application
+version: 1.0.0
+appVersion: "1.0.0"

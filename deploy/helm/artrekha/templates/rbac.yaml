@@ -1,0 +1,37 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: artrekha-control-plane
+  namespace: {{ include "artrekha.namespace" . }}
+  labels:
+    {{- include "artrekha.labels" . | nindent 4 }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: artrekha-control-plane-role
+  namespace: {{ include "artrekha.namespace" . }}
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch", "delete"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "deployments/scale"]
+    verbs: ["get", "list", "patch"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["networkpolicies"]
+    verbs: ["get", "list", "create", "update", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: artrekha-control-plane-binding
+  namespace: {{ include "artrekha.namespace" . }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: artrekha-control-plane-role
+subjects:
+  - kind: ServiceAccount
+    name: artrekha-control-plane
+    namespace: {{ include "artrekha.namespace" . }}

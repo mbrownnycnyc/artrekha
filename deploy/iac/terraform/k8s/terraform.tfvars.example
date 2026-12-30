@@ -1,0 +1,78 @@
+# Example tfvars for the ARTEX fleet on Kubernetes (one shared namespace + one per cell).
+# Copy to terraform.tfvars (gitignored) and fill in. The ARTREKHA setup wizard normally generates
+# this under <DATA_DIR>/setup/kubernetes/; this example is for driving the module by hand.
+#
+# Requires Kubernetes 1.29+ (native sidecars), nodes with nftables, and kube-proxy service routing
+# for cell namespaces. All addresses are documentation values; replace every CHANGE_ME secret.
+
+chart_dir = "/opt/artrekha/deploy/helm/artex-fleet"
+
+# Empty = provider default (KUBECONFIG / ~/.kube/config and the current context).
+kubeconfig_path = ""
+kube_context    = ""
+storage_class   = "" # empty = cluster default StorageClass
+
+# Fleet images, already pushed to a registry the cluster can pull from.
+images = {
+  control_plane  = "registry.example.lan/artrekha/control-plane:stable"
+  egress_gateway = "registry.example.lan/artrekha/egress-gateway:stable"
+  scoped_dns     = "registry.example.lan/artrekha/scoped-dns:stable"
+  spiderfoot     = "registry.example.lan/artrekha/spiderfoot:stable"
+  artex          = "registry.example.lan/artrekha/artex:stable"
+}
+
+# Fixed ClusterIPs inside the service CIDR for LiteLLM and the Tyk MCP gateway.
+fixed_ips = {
+  litellm = "10.96.10.10"
+  tyk     = "10.96.10.20"
+}
+
+shared = {
+  litellm_master_key  = "CHANGE_ME_litellm_master_key"
+  litellm_db_password = "CHANGE_ME_litellm_db_password"
+  tyk_gw_secret       = "CHANGE_ME_tyk_gw_secret"
+  tyk_redis_password  = "CHANGE_ME_tyk_redis_password"
+
+  llm_api_base      = "https://api.example.lan/v1"
+  llm_api_key       = "CHANGE_ME_provider_api_key"
+  llm_worker_model  = "anthropic/claude-sonnet-5-5"
+  llm_planner_model = "anthropic/claude-opus-5-5"
+  llm_fast_model    = "anthropic/claude-haiku-5-5"
+
+  spiderfoot_mode     = "bundled"
+  spiderfoot_url      = "http://spiderfoot.example.lan:5001"
+  spiderfoot_user     = "osint"
+  spiderfoot_password = "CHANGE_ME_spiderfoot_password"
+
+  fleet_console_token = "CHANGE_ME_fleet_console_token"
+
+  private_llm_model    = ""
+  private_llm_base_url = ""
+  private_llm_api_key  = ""
+}
+
+cells = {
+  "cell-01" = {
+    index                = 1
+    db_ip                = "10.96.20.10" # ClusterIP for the cell's artex-db service
+    operator             = "operator"
+    approver             = "approver"
+    ttl_minutes          = 120
+    llm_model            = "artex-worker"
+    pinned_pubkey_sha256 = ""
+
+    artex_db_password    = "CHANGE_ME_artex_db_password"
+    artex_secret_key     = "CHANGE_ME_artex_secret_key"
+    artex_admin_password = "CHANGE_ME_artex_admin_password"
+    cell_litellm_key     = "CHANGE_ME_cell_litellm_virtual_key"
+    cell_tyk_key         = "CHANGE_ME_cell_tyk_key"
+    shim_cell_token      = "CHANGE_ME_shim_cell_token"
+    submitter_token      = "CHANGE_ME_submitter_token"
+    operator_token       = "CHANGE_ME_operator_token"
+    approver_token       = "CHANGE_ME_approver_token"
+    viewer_token         = "CHANGE_ME_viewer_token"
+
+    egress_ip   = ""
+    egress_mode = "direct"
+  }
+}

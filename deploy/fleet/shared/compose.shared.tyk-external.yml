@@ -1,0 +1,18 @@
+# External Tyk (setup wizard: API proxy > External). Layered on compose.shared.yml:
+#   docker compose -p artrekha-shared --env-file shared/.env -f shared/compose.shared.yml \
+#     -f shared/compose.shared.tyk-external.yml up -d
+#
+# - The bundled Tyk and its Redis move to a profile nobody enables, so they never start.
+# - fleet-tool reaches the operator's Tyk control API (TYK_ADMIN_URL) through artrekha_wan.
+#   It still holds only the LiteLLM master key and that Tyk's secret, and serves nothing.
+
+services:
+  tyk-redis:
+    profiles: !override ["bundled-tyk"]
+  tyk-gateway:
+    profiles: !override ["bundled-tyk"]
+  fleet-tool:
+    environment:
+      TYK_ADMIN_URL: ${TYK_ADMIN_URL:?set TYK_ADMIN_URL (the external Tyk control API)}
+    networks:
+      artrekha_wan:

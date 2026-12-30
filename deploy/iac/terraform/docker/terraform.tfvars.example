@@ -1,0 +1,84 @@
+# Example tfvars for the ARTEX fleet on a LOCAL Docker engine.
+# Copy to terraform.tfvars (gitignored) and fill in. The ARTREKHA setup wizard normally generates
+# this file under <DATA_DIR>/setup/docker/; this example is for driving the module by hand.
+#
+# All addresses below are documentation ranges (RFC 5737 / example.lan). Replace secrets: every
+# value marked CHANGE_ME must be a fresh random string (the wizard uses crypto-random tokens).
+
+# Absolute paths on the machine that runs `terraform apply` (compose bind mounts resolve here).
+fleet_dir     = "/opt/artrekha/deploy/fleet"
+generated_dir = "/opt/artrekha/data/setup/docker/generated"
+artex_src     = "/opt/artrekha/artex-src"
+
+# Must point at a LOCAL Linux engine. local-exec shell: on a Linux host use ["sh","-c"];
+# the console image sets ARTREKHA_TF_SHELL=sh. PowerShell 7 (the default) also works on Linux.
+docker_context = "default"
+shell          = ["sh", "-c"]
+
+# Three consecutive /24s per cell are derived from this base (db / svc / wan).
+cell_subnet_base = "10.78.0.0/24"
+
+# Optional: put cells on a VLAN (macvlan) instead of bridges. Leave blank for bridge mode.
+# cell_macvlan_network       = "artrekha_macvlan"
+# cell_macvlan_subnet_prefix = "203.0.113"
+# cell_macvlan_dns           = "192.0.2.1"
+# cell_mgmt_cidr             = "192.0.2.0/24"
+
+shared = {
+  litellm_master_key  = "CHANGE_ME_litellm_master_key"
+  litellm_db_password = "CHANGE_ME_litellm_db_password"
+  tyk_gw_secret       = "CHANGE_ME_tyk_gw_secret"
+  tyk_redis_password  = "CHANGE_ME_tyk_redis_password"
+
+  # LiteLLM upstream (the model provider) and the model behind each artex-* alias.
+  llm_api_base      = "https://api.example.lan/v1"
+  llm_api_key       = "CHANGE_ME_provider_api_key"
+  llm_worker_model  = "anthropic/claude-sonnet-5-5"
+  llm_planner_model = "anthropic/claude-opus-5-5"
+  llm_fast_model    = "anthropic/claude-haiku-5-5"
+
+  # bundled = run SpiderFoot in the shared stack; external = point at an existing server.
+  spiderfoot_mode     = "bundled"
+  spiderfoot_url      = "http://spiderfoot.example.lan:5001"
+  spiderfoot_user     = "osint"
+  spiderfoot_password = "CHANGE_ME_spiderfoot_password"
+
+  fleet_console_token = "CHANGE_ME_fleet_console_token"
+
+  # Optional private model behind artex-private (empty = not configured).
+  private_llm_model    = ""
+  private_llm_base_url = ""
+  private_llm_api_key  = ""
+}
+
+# One entry per engagement. Operator and approver MUST be different people (validated).
+cells = {
+  "cell-01" = {
+    index                = 1
+    operator             = "operator"
+    approver             = "approver"
+    ttl_minutes          = 120
+    llm_model            = "artex-worker"
+    pinned_pubkey_sha256 = "" # pinned after the cell's first boot (README step 4)
+
+    artex_db_password    = "CHANGE_ME_artex_db_password"
+    artex_secret_key     = "CHANGE_ME_artex_secret_key"
+    artex_admin_password = "CHANGE_ME_artex_admin_password"
+    cell_litellm_key     = "CHANGE_ME_cell_litellm_virtual_key"
+    cell_tyk_key         = "CHANGE_ME_cell_tyk_key"
+    shim_cell_token      = "CHANGE_ME_shim_cell_token"
+    submitter_token      = "CHANGE_ME_submitter_token"
+    operator_token       = "CHANGE_ME_operator_token"
+    approver_token       = "CHANGE_ME_approver_token"
+    viewer_token         = "CHANGE_ME_viewer_token"
+
+    # Declared source IP target traffic must leave from (empty = host default).
+    egress_ip   = ""
+    egress_mode = "direct"
+
+    # Optional HexStrike AI MCP tool server (off by default).
+    hexstrike_enabled    = false
+    # hexstrike_auth_token = "CHANGE_ME_hexstrike_token"
+    # hexstrike_image      = "ghcr.io/hexstrike/hexstrike-ai:latest"
+  }
+}

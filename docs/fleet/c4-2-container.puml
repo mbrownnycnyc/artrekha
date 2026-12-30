@@ -1,0 +1,56 @@
+@startuml c4-2-container
+!include <C4/C4_Container>
+
+title ARTEX Fleet - Containers (C4 L2): one cell plus shared services
+LAYOUT_TOP_DOWN()
+
+Person(operator, "Operator")
+Person(approver, "Approver")
+
+System_Boundary(cell, "ARTEX Cell <cellId> (compose project artex-<cellId>)") {
+  Container(cp, "Cell Control Plane", "Node/Express, Artrekha", "Scope draft, Gates 1-4, review queue, Ed25519 signing, TTL, ARTEX enforcer")
+  ContainerDb(cpdata, "Control Plane State", "state.json + audit.jsonl + keys", "Private signing key stays here")
+  Container(gw, "Cell Gateway", "Alpine nftables, NET_ADMIN", "Owns the cell network namespace. Signed OUTPUT policy, fail-closed baseline")
+  Container(dns, "Cell DNS", "dnsmasq @127.0.0.1 (shared netns)", "Signed host-records only, NXDOMAIN sink")
+  Container(artex, "ARTEX", "Go + Next.js, tool image", "Planner + workers + MITM evidence proxy. Runs Bash/nmap/nuclei IN PROCESS. network_mode: service:cell-gateway")
+  ContainerDb(artexdb, "ARTEX DB", "PostgreSQL 16", "Asset + exploration graphs, findings, evidence")
+  Container(shim, "OSINT MCP Shim", "Node, role=submitter", "osint_submit_candidate, osint_request_passive_scan, scope_status, research_fetch, research_cve")
+}
+
+System_Boundary(shared, "Shared Services (compose project artrekha-shared)") {
+  Container(tyk, "Tyk Gateway", "tykio/tyk-gateway", "MCP edge: per-cell key, rate/quota, JSON-RPC schema allowlist, key-to-token swap")
+  ContainerDb(redis, "Redis", "redis 7", "Tyk keys and quotas")
+  Container(litellm, "LiteLLM", "berriai/litellm", "Model routing, per-cell virtual keys and budgets")
+  ContainerDb(litellmdb, "LiteLLM DB", "PostgreSQL 16")
+  Container(argus, "Argus Research Broker", "Node", "HTTPS GET/HEAD only, DNS-pinned, SSRF-blocked, domain allowlist")
+  Container(sf, "SpiderFoot", "Python, passive use case", "Passive OSINT; operator UI for manual review")
+  Container(console, "Fleet Console", "Artrekha, viewer", "Aggregates /api/fleet/cell from all cells")
+}
+
+System_Ext(targets, "Authorized Targets")
+System_Ext(internet, "Internet (providers, OSINT, reference)")
+
+Rel(operator, cp, "Review, promote, ingest, start scans", "HTTPS 127.0.0.1:188NN")
+Rel(approver, cp, "Gate-3 approve (SoD)", "HTTPS")
+Rel(operator, artex, "ARTEX UI: tasks, findings", "127.0.0.1:187NN -> gw:8787")
+Rel(cp, cpdata, "Reads/writes")
+Rel(cp, gw, "Writes signed active.nft + active-dns.conf", "shared policy volume (gw: read-only)")
+Rel(cp, dns, "active-dns.conf", "policy volume")
+Rel(cp, artex, "Enforcer: scope push, target decisions, drift", "HTTP :8787 (only CP /32 admitted)")
+Rel(cp, sf, "startscan (passive), export events", "Digest auth")
+Rel(artex, artexdb, "SQL", "infra tuple :5432")
+Rel(artex, litellm, "LLM (virtual key)", "infra tuple :4000")
+Rel(artex, tyk, "MCP tools/call", "infra tuple :8080")
+Rel(artex, targets, "Tools + evidence proxy", "signed tuples only")
+Rel(tyk, shim, "/mcp/<cellId>/ -> shim (shim token injected)")
+Rel(tyk, redis, "keys/quotas")
+Rel(shim, cp, "POST /review/candidates, GET /review/signed-scope", "submitter token")
+Rel(shim, argus, "POST /fetch")
+Rel(litellm, litellmdb, "keys, spend")
+Rel(litellm, internet, "Providers")
+Rel(argus, internet, "Reference GET")
+Rel(sf, internet, "Passive sources")
+Rel(console, cp, "GET /api/fleet/cell", "viewer token")
+
+SHOW_LEGEND()
+@enduml

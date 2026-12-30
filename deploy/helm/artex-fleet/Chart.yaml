@@ -1,0 +1,7 @@
+apiVersion: v2
+name: artex-fleet
+description: ARTEX fleet on Kubernetes - shared services (LiteLLM, Tyk, Argus, SpiderFoot) or one ARTEX cell, selected by .Values.component
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+kubeVersion: ">=1.29.0-0"

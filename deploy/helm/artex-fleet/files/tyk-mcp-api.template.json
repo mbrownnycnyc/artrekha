@@ -1,0 +1,87 @@
+{
+  "name": "mcp-__CELL_ID__",
+  "api_id": "mcp-__CELL_ID__",
+  "org_id": "artrekha",
+  "active": true,
+  "use_keyless": false,
+  "use_standard_auth": true,
+  "strip_auth_data": true,
+  "auth": {
+    "auth_header_name": "Authorization",
+    "use_param": false,
+    "use_cookie": false
+  },
+  "proxy": {
+    "listen_path": "/mcp/__CELL_ID__/",
+    "target_url": "__SHIM_URL__/mcp",
+    "strip_listen_path": true,
+    "preserve_host_header": false
+  },
+  "disable_rate_limit": false,
+  "disable_quota": false,
+  "version_data": {
+    "not_versioned": true,
+    "default_version": "Default",
+    "versions": {
+      "Default": {
+        "name": "Default",
+        "use_extended_paths": true,
+        "global_headers": {
+          "Authorization": "Bearer __SHIM_TOKEN__",
+          "X-Artrekha-Cell": "__CELL_ID__"
+        },
+        "global_headers_remove": ["X-Forwarded-For", "Cookie"],
+        "global_size_limit": 65536,
+        "extended_paths": {
+          "white_list": [
+            { "path": "/", "method_actions": { "POST": { "action": "no_action", "code": 200, "data": "", "headers": {} } } }
+          ],
+          "validate_json": [
+            {
+              "path": "/",
+              "method": "POST",
+              "error_response_code": 422,
+              "schema": {
+                "$schema": "http://json-schema.org/draft-04/schema#",
+                "type": "object",
+                "required": ["jsonrpc", "method"],
+                "properties": {
+                  "jsonrpc": { "enum": ["2.0"] },
+                  "method": {
+                    "enum": ["initialize", "ping", "tools/list", "tools/call", "notifications/initialized", "notifications/cancelled"]
+                  }
+                },
+                "oneOf": [
+                  {
+                    "properties": { "method": { "not": { "enum": ["tools/call"] } } }
+                  },
+                  {
+                    "required": ["params"],
+                    "properties": {
+                      "method": { "enum": ["tools/call"] },
+                      "params": {
+                        "type": "object",
+                        "required": ["name"],
+                        "properties": {
+                          "name": {
+                            "enum": [
+                              "osint_submit_candidate",
+                              "osint_request_passive_scan",
+                              "scope_status",
+                              "research_fetch",
+                              "research_cve"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

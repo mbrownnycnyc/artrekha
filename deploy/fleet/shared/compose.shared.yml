@@ -1,0 +1,279 @@
+# Artrekha fleet: SHARED services (one per host). Bring up once, before any cell:
+#   docker compose -p artrekha-shared --env-file shared/.env -f shared/compose.shared.yml up -d --build
+#
+# Zones
+#   artrekha_wan       bridge    only services that legitimately need the Internet (LiteLLM, Argus, SpiderFoot)
+#   artrekha_llm       internal  cells -> LiteLLM (no route out)
+#   artrekha_research  internal  osint-shims / control planes -> Argus, SpiderFoot
+#   artrekha_shared_db internal  LiteLLM -> its Postgres
+#   artrekha_mcp       internal  cells -> Tyk MCP gateway -> per-cell osint-shims
+#   tyk_internal       internal  Tyk -> Redis
+#
+# No service here can reach an ARTEX cell's targets: target egress exists ONLY inside a
+# cell gateway, behind its signed nftables policy.
+
+name: artrekha-shared
+
+x-hardening: &hardening
+  security_opt:
+    - "no-new-privileges:true"
+  cap_drop:
+    - ALL
+  restart: unless-stopped
+
+services:
+  litellm-db:
+    <<: *hardening
+    image: postgres:16-alpine
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
+    environment:
+      POSTGRES_USER: litellm
+      POSTGRES_PASSWORD: ${LITELLM_DB_PASSWORD:?set LITELLM_DB_PASSWORD}
+      POSTGRES_DB: litellm
+    volumes:
+      - litellm_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U litellm -d litellm"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      artrekha_shared_db:
+
+  litellm:
+    <<: *hardening
+    # Pin by digest for production: ghcr.io/berriai/litellm@sha256:<digest>
+    image: ghcr.io/berriai/litellm:${LITELLM_TAG:-main-stable}
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    depends_on:
+      litellm-db:
+        condition: service_healthy
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?set LITELLM_MASTER_KEY (sk-...)}
+      DATABASE_URL: postgresql://litellm:${LITELLM_DB_PASSWORD}@litellm-db:5432/litellm
+      STORE_MODEL_IN_DB: "False"
+      # Upstream chosen in the setup wizard (Anthropic, OpenAI or OpenAI-compatible), see litellm/config.yaml.
+      LLM_API_BASE: ${LLM_API_BASE:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_WORKER_MODEL: ${LLM_WORKER_MODEL:?set LLM_WORKER_MODEL (e.g. anthropic/claude-sonnet-5-5)}
+      LLM_PLANNER_MODEL: ${LLM_PLANNER_MODEL:-${LLM_WORKER_MODEL}}
+      LLM_FAST_MODEL: ${LLM_FAST_MODEL:-${LLM_WORKER_MODEL}}
+      # Optional private model (alias artex-private) for engagements that keep target data in-house.
+      PRIVATE_LLM_MODEL: ${PRIVATE_LLM_MODEL:-}
+      PRIVATE_LLM_BASE_URL: ${PRIVATE_LLM_BASE_URL:-}
+      PRIVATE_LLM_API_KEY: ${PRIVATE_LLM_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      # Steering guardrail (artex_steer.py). Events go to each cell's control plane.
+      ARTEX_STEER_MODE: ${ARTEX_STEER_MODE:-enforce}
+      ARTEX_STEER_INJECTION_ACTION: ${ARTEX_STEER_INJECTION_ACTION:-quote}
+      ARTEX_STEER_MAX_TOOL_CHARS: ${ARTEX_STEER_MAX_TOOL_CHARS:-60000}
+      ARTEX_STEER_PROTECTED_VALUES: ${LITELLM_MASTER_KEY}
+      # cell-01=http://<CELL_CP_RESEARCH_IP>:8790|<submitter token>,... (New-FleetCell prints the entry)
+      ARTEX_STEER_EVENT_SINKS: ${ARTEX_STEER_EVENT_SINKS:-}
+      PYTHONPATH: /app
+    volumes:
+      - ${ARTREKHA_HOST_FLEET_DIR:-..}/shared/litellm/config.yaml:/app/config.yaml:ro
+      - ${ARTREKHA_HOST_FLEET_DIR:-..}/shared/litellm/artex_steer.py:/app/artex_steer.py:ro
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request;urllib.request.urlopen('http://127.0.0.1:4000/health/liveliness',timeout=3)\""]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+    ports:
+      # Admin UI / key management for the operator only (loopback).
+      - "127.0.0.1:${LITELLM_ADMIN_PORT:-4000}:4000"
+    networks:
+      artrekha_llm:
+        ipv4_address: 172.31.10.10
+      # Cell control planes reach LiteLLM here for OPSEC checks (model routing, control drafts).
+      artrekha_research:
+        ipv4_address: 172.31.20.11
+      artrekha_shared_db:
+      artrekha_wan:
+
+  tyk-redis:
+    <<: *hardening
+    image: redis:7-alpine
+    # The image's own redis uid:gid. As root, the entrypoint's chown walk can't enter Redis's 0700
+    # appendonlydir under cap_drop ALL, so it crash-loops on every restart after the first.
+    user: "999:1000"
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${TYK_REDIS_PASSWORD:?set TYK_REDIS_PASSWORD}"]
+    volumes:
+      - tyk_redis:/data
+    networks:
+      tyk_internal:
+
+  # MCP gateway. Cells reach ONLY 10.77.0.10:8080. Each cell has its own API definition
+  # (/mcp/<cellId>/ -> that cell's osint-shim), its own Tyk key (rate limit + quota),
+  # JSON-RPC schema validation (method + tool-name allowlist), and header swap: the
+  # cell's Tyk key is stripped and replaced by the shim's internal token.
+  # The control API listens on 9696, which no cell policy admits.
+  tyk-gateway:
+    <<: *hardening
+    cap_drop: [ALL]
+    # Run as the owner of TYK_APPS_DIR (the console's uid:gid; the setup wizard sets TYK_RUN_AS).
+    # The API definitions hold shim tokens, so the directory is 0700 and the files 0600; as root
+    # under cap_drop ALL (no CAP_DAC_OVERRIDE) the gateway cannot enter it, loads 0 APIs, and every
+    # cell's API answers 404.
+    user: "${TYK_RUN_AS:-1000:1000}"
+    # Pin by digest for production.
+    image: tykio/tyk-gateway:${TYK_TAG:-v5.8.1}
+    depends_on: [tyk-redis]
+    environment:
+      TYK_GW_SECRET: ${TYK_GW_SECRET:?set TYK_GW_SECRET}
+      TYK_GW_STORAGE_PASSWORD: ${TYK_REDIS_PASSWORD}
+    volumes:
+      - ${ARTREKHA_HOST_FLEET_DIR:-..}/shared/tyk/tyk.conf:/opt/tyk-gateway/tyk.conf:ro
+      # Generated per cell by New-FleetCell.ps1 (contains shim tokens; git-ignored).
+      # TYK_APPS_DIR: set by the setup wizard (Terraform writes the per-cell API definitions there).
+      - ${TYK_APPS_DIR:-./tyk/apps}:/opt/tyk-gateway/apps:ro
+    ports:
+      - "127.0.0.1:${TYK_CONTROL_PORT:-9696}:9696"
+    networks:
+      artrekha_mcp:
+        ipv4_address: 10.77.0.10
+      tyk_internal:
+      tyk_admin:
+
+  research-broker:
+    <<: *hardening
+    build:
+      context: ../../..
+      dockerfile: docker/control-plane.Dockerfile
+    image: artrekha-control-plane:local
+    command: ["node", "server/dist/brokerMain.js"]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=64m
+    mem_limit: 256m
+    cpus: 0.5
+    environment:
+      RESEARCH_BROKER_PORT: "8791"
+      RESEARCH_BROKER_MAX_BYTES: ${RESEARCH_BROKER_MAX_BYTES:-2097152}
+      RESEARCH_BROKER_TIMEOUT_MS: ${RESEARCH_BROKER_TIMEOUT_MS:-15000}
+      # Empty = any public HTTPS host. Strongly prefer an explicit reference-source list.
+      RESEARCH_BROKER_ALLOW_DOMAINS: ${RESEARCH_BROKER_ALLOW_DOMAINS:-services.nvd.nist.gov,nvd.nist.gov,cve.org,www.cve.org,github.com,raw.githubusercontent.com,docs.github.com,owasp.org,cheatsheetseries.owasp.org,learn.microsoft.com,developer.mozilla.org}
+      DATA_DIR: /tmp/broker-data
+    networks:
+      artrekha_research:
+        ipv4_address: 172.31.20.10
+      artrekha_wan:
+
+  # Bundled SpiderFoot: started only with COMPOSE_PROFILES=spiderfoot (the wizard sets it unless an
+  # existing SpiderFoot server's address was given; cells then use SPIDERFOOT_URL instead).
+  spiderfoot:
+    <<: *hardening
+    profiles: ["spiderfoot"]
+    build:
+      context: ../../..
+      dockerfile: docker/spiderfoot.Dockerfile
+    image: artrekha-spiderfoot:local
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=256m
+    mem_limit: 2g
+    cpus: 2.0
+    environment:
+      # First start only: writes passwd if absent (never overwrites an existing one).
+      SPIDERFOOT_ADMIN_USER: ${SPIDERFOOT_USER:-}
+      SPIDERFOOT_ADMIN_PASSWORD: ${SPIDERFOOT_PASS:-}
+    volumes:
+      - spiderfoot_data:/var/lib/spiderfoot
+    ports:
+      # Operator UI for MANUAL review of raw results (loopback only).
+      - "127.0.0.1:${SPIDERFOOT_UI_PORT:-5001}:5001"
+    networks:
+      artrekha_research:
+        ipv4_address: 172.31.20.30
+      artrekha_wan:
+
+  # Admin helper for the setup wizard: registers per-cell LiteLLM and Tyk keys from INSIDE
+  # the stack, so neither admin API has to be published to the host. Internal networks only.
+  fleet-tool:
+    <<: *hardening
+    image: artrekha-control-plane:local
+    depends_on: [research-broker]
+    command: ["node", "server/dist/fleetToolMain.js", "idle"]
+    read_only: true
+    mem_limit: 128m
+    cpus: 0.25
+    environment:
+      ARTREKHA_SETUP_WIZARD: "off"
+      LITELLM_ADMIN_URL: http://litellm:4000
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?set LITELLM_MASTER_KEY}
+      # compose.shared.tyk-external.yml points this at an external Tyk.
+      TYK_ADMIN_URL: http://tyk-gateway:9696
+      TYK_GW_SECRET: ${TYK_GW_SECRET:?set TYK_GW_SECRET}
+    networks:
+      artrekha_shared_db:
+      tyk_internal:
+
+  # Read-only fleet console: aggregates every cell controller via FLEET_PEERS.
+  fleet-console:
+    <<: *hardening
+    profiles: ["console"]
+    image: artrekha-control-plane:local
+    depends_on:
+      - research-broker
+    environment:
+      CELL_ID: fleet
+      ARTREKHA_SETUP_WIZARD: "off"
+      CONTROL_PLANE_PORT: "8790"
+      CONTROL_PLANE_BIND: 0.0.0.0
+      # Humans sign in (accounts); machine tokens (FLEET_CONSOLE_TOKENS) keep working alongside.
+      # The browser is not on loopback inside the container, so the first admin comes from here.
+      ARTREKHA_AUTH_MODE: accounts
+      ARTREKHA_BOOTSTRAP_USERS: ${FLEET_CONSOLE_ADMIN:?set FLEET_CONSOLE_ADMIN (name:admin:password)}
+      ARTREKHA_AUTH_TOKENS: ${FLEET_CONSOLE_TOKENS:-}
+      ARTREKHA_ALLOW_UNAUTH_NONLOOPBACK: "false"
+      FLEET_PEERS: ${FLEET_PEERS:-}
+      DATA_DIR: /app/data
+      POLICY_OUTPUT_DIR: /app/data/policy
+      ARTREKHA_KEYS_DIR: /app/data/keys
+      SPIDERFOOT_MODE: demo
+    volumes:
+      - fleet_console_data:/app/data
+    ports:
+      - "127.0.0.1:${FLEET_CONSOLE_PORT:-8780}:8790"
+    networks:
+      artrekha_research:
+      fleet_console:
+
+networks:
+  artrekha_wan:
+    name: artrekha_wan
+    driver: bridge
+  artrekha_llm:
+    name: artrekha_llm
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.31.10.0/24
+  artrekha_research:
+    name: artrekha_research
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.31.20.0/24
+  artrekha_shared_db:
+    name: artrekha_shared_db
+    internal: true
+  # Cells <-> Tyk <-> per-cell shims. 10.77.0.0/24 Tyk, 10.77.1.N cell gateways, 10.77.2.N shims.
+  artrekha_mcp:
+    name: artrekha_mcp
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.77.0.0/16
+  tyk_internal:
+    internal: true
+  tyk_admin:
+    driver: bridge
+  fleet_console:
+    driver: bridge
+
+volumes:
+  tyk_redis:
+  litellm_pgdata:
+  spiderfoot_data:
+  fleet_console_data:

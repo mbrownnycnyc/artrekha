@@ -1,0 +1,92 @@
+@startuml decision-matrix
+title Decision flow and matrix - "can this cell reach X?"
+skinparam shadowing false
+skinparam activityDiamondBackgroundColor #FEF3C7
+
+|Discovery|
+start
+:Target X appears
+(SpiderFoot event, agent report,
+ or ARTEX tries to reach it);
+if (Under the RoE's declared roots?) then (no)
+  :Gate 1 QUARANTINE
+  (or candidate REJECTED);
+  stop
+else (yes)
+endif
+if (Shared CDN ASN / bogon /
+excluded / disallowed port?) then (yes)
+  :QUARANTINED
+  (needs L7 SNI policy to ever be testable);
+  stop
+else (no)
+endif
+
+|Operator|
+if (Already in scope draft?) then (no)
+  if (Client confirms ownership?) then (no)
+    :REJECT candidate;
+    stop
+  else (yes)
+    :PROMOTE -> draft widened
+    operator = lastScopeModifiedBy;
+    :Passive SpiderFoot scan on X;
+  endif
+else (yes)
+endif
+if (Gate 2: >= min_sources, fresh,
+not FP, DNS corroborated?) then (no)
+  if (Operator acknowledges WARN?) then (no)
+    :Not admitted;
+    stop
+  else (yes)
+  endif
+else (yes)
+endif
+
+|Approver|
+:Review diff + tuples + hash H;
+if (Approver == lastScopeModifiedBy?) then (yes)
+  #FEE2E2:403 SOD_VIOLATION;
+  stop
+else (no)
+endif
+if (Approve with expectedHash == H?) then (no)
+  :Previous signed policy stays
+  (LOCKDOWN if none);
+  stop
+else (yes)
+endif
+:Ed25519 sign, TTL start;
+
+|Cell gateway|
+if (sig + sha + key pin valid
+and nft -c passes?) then (no)
+  #FEE2E2:Fail closed to baseline
+  (loopback only);
+  stop
+else (yes)
+endif
+#DCFCE7:ENFORCING: X:proto/port reachable
+DNS pins X to its signed IP;
+if (TTL expired or emergency?) then (yes)
+  :Signed LOCKDOWN (infra only);
+  stop
+else (no)
+  stop
+endif
+
+legend bottom
+  |= Event |= Decides |= Auto |= Default if nobody acts |
+  | SpiderFoot finds new host | Gates 1-2, operator acks WARN | partly | not admitted |
+  | Agent reports new host | operator promote/reject | no | PENDING, unreachable |
+  | Agent touches unsigned host | nftables + DNS | yes | dropped / NXDOMAIN (+ harvested) |
+  | Scope draft changed | approver != modifier | no | old signed policy stays |
+  | ARTEX target request (gate on) | enforcer, signed set only | yes | denied (or escalated) |
+  | ARTEX task-scope drift | enforcer reports, removal opt-in | yes | reported |
+  | TTL expiry / emergency | watchdog / operator | yes | LOCKDOWN |
+  | Bad signature / hash / key | gateway | yes | baseline (loopback) |
+  | MCP method or tool not allowlisted, over quota | Tyk | yes | 422 / 429 |
+  | Research URL off allowlist | Argus | yes | 403 |
+endlegend
+@enduml

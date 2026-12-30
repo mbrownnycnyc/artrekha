@@ -1,0 +1,22 @@
+# Build context hygiene: never send secrets, state or local builds to the Docker daemon.
+**/node_modules
+data
+runtime
+.env
+**/.env
+deploy/fleet/cells
+deploy/fleet/shared/.env
+deploy/fleet/shared/tyk/apps
+deploy/iac/**/.terraform
+deploy/iac/**/*.tfstate*
+deploy/iac/**/*.tfvars*
+.stitch
+docs
+web/dist
+server/dist
+.git
+.dev-data
+**/*.bak-*
+.venv
+TASKS.md
+deploy/synology/.env

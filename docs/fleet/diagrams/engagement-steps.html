@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>One engagement in one ARTEX cell</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Geist', system-ui, sans-serif; background: #f5f5f5; color: #2d3142; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; }
+.frame { max-width: 1192px; width: 100%; }
+.diagram-container { width: 100%; overflow-x: auto; }
+.eyebrow { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: #4f5d75; margin-bottom: 0.5rem; }
+h1 { font-family: 'Instrument Serif', serif; font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 1.5rem; }
+svg { width: 100%; min-width: 1152px; display: block; }
+@media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+</style>
+</head>
+<body>
+<div class="frame">
+<p class="eyebrow">Steps - ARTREKHA</p>
+<h1>One engagement in one ARTEX cell</h1>
+<div class="diagram-container">
+<svg viewBox="0 80 1152 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="engagement-steps-title engagement-steps-desc">
+<title id="engagement-steps-title">One engagement in one ARTEX cell</title>
+<desc id="engagement-steps-desc">Six stages of an engagement: provision with the wizard, scope and passive OSINT, second-person approval, testing under steering, widening scope by re-signing, and closing with lockdown and a report.</desc>
+<defs><marker id="arrow-engagement-steps" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker><marker id="arrow-accent-engagement-steps" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker><marker id="arrow-link-engagement-steps" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker></defs>
+<rect x="0" y="80" width="1152" height="240" fill="#f5f5f5"/>
+<path d="M 192,160 L 224,160" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-engagement-steps)"/>
+<path d="M 376,160 L 408,160" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-engagement-steps)"/>
+<path d="M 560,160 L 592,160" fill="none" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent-engagement-steps)"/>
+<path d="M 744,160 L 776,160" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-engagement-steps)"/>
+<path d="M 928,160 L 960,160" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow-engagement-steps)"/>
+<rect x="40" y="112" width="152" height="96" rx="6" fill="#f5f5f5"/><rect x="40" y="112" width="152" height="96" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/><rect x="48" y="120" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/><text x="62" y="129" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">01</text><text x="116" y="156" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Provision</text><text x="116" y="171" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">wizard plan + hash</text><text x="116" y="184" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">LOCKDOWN at boot</text>
+<rect x="224" y="112" width="152" height="96" rx="6" fill="#f5f5f5"/><rect x="224" y="112" width="152" height="96" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/><rect x="232" y="120" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/><text x="246" y="129" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">02</text><text x="300" y="156" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Scope + OSINT</text><text x="300" y="171" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">RoE roots, passive</text><text x="300" y="184" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Gates 1-2, risks</text>
+<rect x="408" y="112" width="152" height="96" rx="6" fill="#f5f5f5"/><rect x="408" y="112" width="152" height="96" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/><rect x="416" y="120" width="28" height="12" rx="2" fill="transparent" stroke="rgba(191,69,32,0.50)" stroke-width="0.8"/><text x="430" y="129" fill="#bf4520" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">03</text><text x="484" y="156" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Approve</text><text x="484" y="171" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">2nd person signs</text><text x="484" y="184" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Ed25519, TTL</text>
+<rect x="592" y="112" width="152" height="96" rx="6" fill="#f5f5f5"/><rect x="592" y="112" width="152" height="96" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/><rect x="600" y="120" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/><text x="614" y="129" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">04</text><text x="668" y="156" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Test</text><text x="668" y="171" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">ARTEX in cell netns</text><text x="668" y="184" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">steering active</text>
+<rect x="776" y="112" width="152" height="96" rx="6" fill="#f5f5f5"/><rect x="776" y="112" width="152" height="96" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/><rect x="784" y="120" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/><text x="798" y="129" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">05</text><text x="852" y="156" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Widen scope</text><text x="852" y="171" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">candidate -&gt; draft</text><text x="852" y="184" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">re-sign (new SoD)</text>
+<rect x="960" y="112" width="152" height="96" rx="6" fill="#f5f5f5"/><rect x="960" y="112" width="152" height="96" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/><rect x="968" y="120" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/><text x="982" y="129" fill="#5a6580" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">06</text><text x="1036" y="156" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Close</text><text x="1036" y="171" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">TTL / kill switch</text><text x="1036" y="184" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">report, lessons</text>
+<rect x="40" y="266" width="24" height="12" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/><text x="72" y="275" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">the only step that grants reach</text><line x1="280" y1="272" x2="304" y2="272" stroke="#bf4520" stroke-width="1.4"/><text x="312" y="275" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace">signed scope takes effect</text>
+</svg>
+</div>
+</div>
+</body>
+</html>

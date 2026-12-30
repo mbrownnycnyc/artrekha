@@ -1,0 +1,26 @@
+#!/usr/sbin/nft -f
+# ARTEX cell boot baseline (before the control plane publishes its first signed policy).
+# Loopback only: ARTEX cannot reach its database, LiteLLM or any target until a SIGNED
+# lockdown/enforcing policy (which carries the infra allowances) is verified and loaded.
+
+table inet artrekha {}
+flush table inet artrekha
+delete table inet artrekha
+
+table inet artrekha {
+  chain output {
+    type filter hook output priority 0; policy drop;
+    oif "lo" accept
+    ct state established,related accept
+    counter log prefix "ARTREKHA_BOOT_DENY: " drop
+  }
+  chain input {
+    type filter hook input priority 0; policy drop;
+    iif "lo" accept
+    ct state established,related accept
+    counter drop
+  }
+  chain forward {
+    type filter hook forward priority 0; policy drop;
+  }
+}

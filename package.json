@@ -1,0 +1,17 @@
+{
+  "name": "artrekha-harness",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Portable Artrekha security architecture harness with low-OSI nftables/K8s enforcement, SpiderFoot token compression, Argus research rail, RunPod v2 GPU lifecycle, Ed25519 policy signing, and deterministic validation gates.",
+  "workspaces": [
+    "server",
+    "web"
+  ],
+  "scripts": {
+    "typecheck": "npm --workspace=server run typecheck && npm --workspace=web run typecheck",
+    "test": "npm --workspace=server run test",
+    "build": "npm --workspace=web run build && npm --workspace=server run build",
+    "dev": "node --import tsx server/src/index.ts",
+    "start": "node server/dist/index.js"
+  }
+}

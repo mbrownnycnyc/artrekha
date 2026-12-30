@@ -1,0 +1,53 @@
+/* Obsidian Command shared layer. This file is kept IDENTICAL in ANTEX/web/src/shared and
+   ARTREKHA/web/src/shared (tools/Test-SharedUi.ps1 checks it). It only uses the shared tokens, so
+   it renders blue in ANTEX and red in ARTREKHA. */
+.oc-login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 16px; background: var(--bg-canvas); background-image: radial-gradient(circle at 30% 20%, rgba(var(--accent-primary-rgb), 0.12), transparent 50%), radial-gradient(circle, rgba(var(--accent-primary-rgb), 0.18) 1px, transparent 1px); background-size: auto, 28px 28px; }
+.oc-login-card { width: min(400px, 100%); display: flex; flex-direction: column; gap: 12px; padding: 22px; background: var(--bg-panel); border: 1px solid var(--border-strong); border-top: 2px solid var(--accent-primary); border-radius: 4px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7); }
+.oc-login-head { display: flex; align-items: center; gap: 10px; }
+.oc-login-card h1 { margin: 0; font: 700 20px var(--font-display); letter-spacing: 0.04em; text-transform: uppercase; }
+.oc-login-card .oc-sub { font-size: 12px; color: var(--text-secondary); }
+.oc-mark { width: 30px; height: 30px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; background: rgba(var(--accent-primary-rgb), 0.16); border: 1px solid rgba(var(--accent-primary-rgb), 0.5); color: var(--accent-primary-soft); box-shadow: 0 0 10px rgba(var(--accent-primary-rgb), 0.22); }
+.oc-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-secondary); }
+.oc-input { width: 100%; padding: 7px 9px; background: var(--bg-code); border: 1px solid var(--border-strong); border-radius: 4px; color: var(--text-primary); font: inherit; font-size: 12.5px; }
+.oc-input:focus { outline: none; border-color: var(--accent-primary); box-shadow: 0 0 8px rgba(var(--accent-primary-rgb), 0.25); }
+.oc-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 11px; border-radius: 4px; border: 1px solid var(--border-strong); background: var(--bg-elevated); color: var(--text-primary); font: 600 11px var(--font-mono); cursor: pointer; white-space: nowrap; }
+.oc-btn:hover:not(:disabled) { background: var(--bg-modal); border-color: var(--accent-primary); }
+.oc-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+.oc-btn-primary { background: var(--accent-primary); border-color: var(--accent-primary); color: var(--on-primary); }
+.oc-btn-primary:hover:not(:disabled) { background: var(--accent-primary); border-color: var(--accent-primary-soft); box-shadow: 0 0 12px rgba(var(--accent-primary-rgb), 0.4); }
+.oc-btn-sm { padding: 4px 8px; font-size: 10.5px; }
+.oc-btn-link { border: none; background: none; color: var(--text-secondary); font: 500 12px var(--font-sans); cursor: pointer; padding: 2px 0; }
+.oc-btn-link:hover { color: var(--accent-primary-soft); }
+.oc-notice { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-left: 3px solid var(--accent-primary); background: rgba(var(--accent-primary-rgb), 0.07); font-size: 12px; color: var(--text-secondary); border-radius: 0 4px 4px 0; }
+.oc-notice-error { border-left-color: var(--accent-red); background: rgba(239, 68, 68, 0.08); color: var(--accent-red-bright); }
+.oc-notice-ok { border-left-color: var(--accent-emerald); background: rgba(16, 185, 129, 0.07); color: var(--accent-emerald-bright); }
+.oc-user { display: inline-flex; align-items: center; gap: 6px; }
+.oc-user-pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 4px; font: 600 10.5px var(--font-mono); border: 1px solid var(--border-strong); background: var(--bg-elevated); color: var(--text-secondary); white-space: nowrap; }
+.oc-user-pill .oc-role { color: var(--accent-primary-soft); }
+.oc-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.oc-panel { background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: 4px; padding: 12px 14px; min-width: 0; }
+.oc-panel h3 { margin: 0 0 10px; display: flex; align-items: center; gap: 7px; font: 600 15px var(--font-display); }
+.oc-stack { display: flex; flex-direction: column; gap: 10px; }
+.oc-table-wrap { overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: 4px; }
+.oc-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.oc-table th { padding: 8px 10px; background: var(--bg-code); border-bottom: 1px solid var(--border-subtle); color: var(--text-muted); font: 600 10.5px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; text-align: left; white-space: nowrap; }
+.oc-table td { padding: 7px 10px; border-bottom: 1px solid var(--border-subtle); vertical-align: middle; }
+.oc-table tr.oc-me td:first-child { box-shadow: inset 3px 0 0 var(--accent-primary); }
+.oc-role-pill { display: inline-flex; padding: 2px 8px; border-radius: 4px; font: 600 10.5px var(--font-mono); border: 1px solid var(--border-strong); background: var(--bg-elevated); color: var(--text-secondary); }
+.oc-role-pill.admin { color: var(--accent-primary-soft); border-color: rgba(var(--accent-primary-rgb), 0.45); background: rgba(var(--accent-primary-rgb), 0.12); }
+.oc-role-pill.approver { color: var(--accent-amber-soft); border-color: rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.12); }
+.oc-mono { font-family: var(--font-mono); }
+.oc-faint { color: var(--text-muted); }
+.oc-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+.oc-desc { padding: 8px 14px; background: var(--bg-panel); border: 1px solid var(--border-subtle); border-left: 3px solid var(--accent-primary); border-radius: 4px; font-size: 12.5px; color: var(--text-secondary); }
+.oc-desc strong { margin-right: 8px; font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-primary-soft); }
+.oc-rail-footer { margin-top: auto; display: flex; flex-direction: column; gap: 4px; padding: 10px; border-top: 1px solid var(--border-subtle); font: 400 11px var(--font-sans); color: var(--text-muted); }
+.oc-legend { margin: 0; padding-left: 16px; font-size: 12px; color: var(--text-secondary); display: flex; flex-direction: column; gap: 3px; }
+@media (max-width: 1024px) { .oc-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* Delete all data (admin danger zone): shared by ANTEX and ARTREKHA. */
+.oc-danger { border-color: rgba(239, 68, 68, 0.55); }
+.oc-danger h3 { color: var(--accent-red-bright); }
+.oc-btn-danger { background: rgba(147, 0, 10, 0.45); border-color: rgba(239, 68, 68, 0.65); color: #ffdad6; }
+.oc-btn-danger:hover:not(:disabled) { background: var(--accent-red); border-color: var(--accent-red); color: #140404; }
+.oc-list { margin: 4px 0 0; padding-left: 18px; font-size: 12px; color: var(--text-secondary); line-height: 1.55; }

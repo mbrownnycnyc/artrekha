@@ -1,0 +1,1232 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ARTREKHA — Network &gt; Egress Paths</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="540c0c43d720c7fd===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#dc2626',
+        'on-primary': '#ffffff',
+        'primary-soft': '#fca5a5',
+        'surface': '#0d0a0c',
+        'on-surface': '#e2e2e8',
+        'surface-container': '#141014',
+        'on-surface-container': '#e2e2e8',
+        'surface-container-high': '#1c171b',
+        'on-surface-container-high': '#e2e2e8',
+        'surface-container-highest': '#241d22',
+        'on-surface-container-highest': '#e2e2e8',
+        'on-surface-variant': '#94a3b8',
+        'outline': '#282a2e',
+        'amber': '#f59e0b',
+        'on-amber': '#0d0a0c',
+        'cyan': '#06b6d4',
+        'on-cyan': '#0d0a0c',
+        'emerald': '#10b981',
+        'on-emerald': '#0d0a0c',
+        'crimson': '#ef4444',
+        'on-crimson': '#1C1C1C',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '2px',
+        'DEFAULT': '4px',
+        'md': '4px',
+        'lg': '4px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'canvas-pad': '16px',
+        'gutter-lg': '24px',
+        'section': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.24px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.18px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-lg': ['12.5px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-md': ['12.5px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['11.5px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    .blueprint-grid {
+      background-color: #0d0a0c;
+      background-image: radial-gradient(rgba(220, 38, 38, 0.22) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .drop-target-active {
+      border-color: #dc2626 !important;
+      background-color: #241d22 !important;
+      box-shadow: 0 0 0 1px #dc2626;
+    }
+    .dragging-node {
+      opacity: 0.55;
+      border-style: dashed !important;
+    }
+    .flow-line {
+      transition: stroke 120ms ease-out, stroke-width 120ms ease-out, opacity 120ms ease-out;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+
+  <div class="min-h-screen flex flex-col bg-surface">
+
+    <!-- Top Command Header -->
+    <header class="sticky top-0 z-30 bg-surface-container border-b border-outline px-canvas-pad py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-md">
+      <!-- Brand Tile + Product Name (ARTREKHA + Bicorne Mark) -->
+      <div class="flex items-center gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <div class="w-8 h-8 rounded bg-primary text-on-primary flex items-center justify-center border border-primary" aria-hidden="true">
+            <!-- Bicorne hat worn en bataille (Lucide outline style) -->
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 16c3-1 5-6 10-6s7 5 10 6"></path>
+              <path d="M4 16c2 2 5 2 8 2s6 0 8-2"></path>
+              <path d="M12 10V6"></path>
+              <circle cx="12" cy="5" r="1"></circle>
+            </svg>
+          </div>
+          <span class="font-headline text-headline-md text-on-surface tracking-tight" data-design-text-token="headline-md">ARTREKHA</span>
+        </div>
+
+        <span class="text-outline hidden sm:inline" aria-hidden="true">/</span>
+        <div class="hidden sm:flex items-center gap-gutter-xs">
+          <span class="font-label text-label-lg text-on-surface-variant" data-design-text-token="label-lg">Network</span>
+          <span class="text-on-surface-variant font-mono text-mono-sm" aria-hidden="true">&gt;</span>
+          <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Egress Paths</span>
+        </div>
+      </div>
+
+      <!-- Header Right: MOCK | LIVE, mode ACHIEVE, user menu, Lockdown -->
+      <div class="flex flex-wrap items-center gap-gutter-sm">
+        <!-- MOCK | LIVE Toggle -->
+        <div class="inline-flex items-center rounded bg-surface border border-outline p-gutter-xs gap-gutter-xs" role="group" aria-label="Data source mode">
+          <button id="btn-mode-mock" type="button" onclick="setDataMode(&#39;MOCK&#39;)" class="rounded px-gutter-sm py-gutter-xs bg-amber text-on-amber font-label text-label-sm uppercase transition-colors duration-state-change">
+            <span data-design-text-token="label-sm">MOCK</span>
+          </button>
+          <button id="btn-mode-live" type="button" onclick="setDataMode(&#39;LIVE&#39;)" class="rounded px-gutter-sm py-gutter-xs text-on-surface-variant hover:text-on-surface font-label text-label-sm uppercase transition-colors duration-state-change">
+            <span data-design-text-token="label-sm">LIVE</span>
+          </button>
+        </div>
+
+        <!-- Operating Mode Pill -->
+        <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-gutter-xs rounded bg-surface-container-highest border border-outline px-gutter-sm py-gutter-xs text-on-surface">
+          <span class="w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
+          <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">mode ACHIEVE</span>
+        </span>
+
+        <!-- Signed-in User Menu -->
+        <button type="button" class="inline-flex items-center gap-gutter-xs rounded bg-surface-container-high border border-outline px-gutter-sm py-gutter-xs text-on-surface hover:bg-surface-container-highest transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-sm text-on-surface-variant" aria-hidden="true">person</span>
+          <span class="font-mono text-mono-sm text-on-surface" data-design-text-token="mono-sm">operator@artrekha</span>
+        </button>
+
+        <!-- Product Action: Lockdown -->
+        <button data-component-id="button-destructive" data-component-type="button" data-component-variant="destructive" type="button" onclick="triggerLockdown()" class="inline-flex items-center justify-center gap-gutter-xs rounded bg-crimson text-on-crimson border border-crimson px-gutter-md py-gutter-xs font-label text-label-lg transition-colors duration-state-change hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan">
+          <span class="material-symbols-outlined text-title-sm" aria-hidden="true">lock</span>
+          <span data-design-text-token="label-lg">Lockdown</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Body Shell: Left Rail + Main Content -->
+    <div class="flex-1 flex flex-col lg:flex-row">
+
+      <!-- Left Navigation Rail (5 Modules) -->
+      <aside class="w-full lg:w-56 shrink-0 bg-surface-container border-b lg:border-b-0 lg:border-r border-outline p-gutter-md flex flex-col justify-between gap-gutter-md">
+        <nav aria-label="Console modules" class="flex lg:flex-col gap-gutter-xs overflow-x-auto">
+          <a href="#fleet" class="flex items-center gap-gutter-sm rounded px-gutter-md py-gutter-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-state-change shrink-0">
+            <span class="material-symbols-outlined text-title-sm" aria-hidden="true">radar</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Fleet Home</span>
+          </a>
+          <a href="#cells" class="flex items-center gap-gutter-sm rounded px-gutter-md py-gutter-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-state-change shrink-0">
+            <span class="material-symbols-outlined text-title-sm" aria-hidden="true">deployed_code</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Cells</span>
+          </a>
+          <a href="#network" aria-current="page" class="flex items-center gap-gutter-sm rounded px-gutter-md py-gutter-sm bg-surface-container-highest text-on-surface border border-primary transition-colors duration-state-change shrink-0">
+            <span class="material-symbols-outlined text-title-sm text-primary-soft" aria-hidden="true">hub</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Network</span>
+          </a>
+          <a href="#opsec" class="flex items-center gap-gutter-sm rounded px-gutter-md py-gutter-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-state-change shrink-0">
+            <span class="material-symbols-outlined text-title-sm" aria-hidden="true">shield</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">OPSEC</span>
+          </a>
+          <a href="#governance" class="flex items-center gap-gutter-sm rounded px-gutter-md py-gutter-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-state-change shrink-0">
+            <span class="material-symbols-outlined text-title-sm" aria-hidden="true">verified_user</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Governance</span>
+          </a>
+        </nav>
+
+        <!-- Rail Footer: Active Cell & Policy Digest -->
+        <div class="hidden lg:flex flex-col gap-gutter-xs pt-gutter-md border-t border-outline">
+          <span class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">Active Cell</span>
+          <span class="font-mono text-mono-sm text-on-surface" data-design-text-token="mono-sm">cell-alpha-04 (netns)</span>
+          <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">sha256:9f4a…c81e</span>
+          <div class="flex items-center gap-gutter-xs mt-gutter-xs">
+            <span class="w-2 h-2 rounded-full bg-emerald" aria-hidden="true"></span>
+            <span class="font-mono text-mono-sm text-emerald" data-design-text-token="mono-sm">egress-rotator: UP</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <main class="flex-1 flex flex-col gap-gutter-md p-canvas-pad max-w-7xl w-full mx-auto">
+
+        <!-- View Description Bar (3px left accent border) -->
+        <section class="rounded bg-surface-container border border-outline border-l-4 border-l-primary px-canvas-pad py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Egress Router &amp; Path Rotation</h1>
+            <p class="text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+              Associate ARTEX tool UIDs with rotation strategies and redsocks egress paths; drag links between services, patterns, and exits to update nftables live.
+            </p>
+          </div>
+          <div class="flex items-center gap-gutter-sm">
+            <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" onclick="toggleDrawer(true)" class="inline-flex items-center justify-center gap-gutter-xs rounded bg-surface-container-high text-on-surface border border-outline px-gutter-md py-gutter-sm font-label text-label-lg transition-colors duration-state-change hover:bg-surface-container-highest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan">
+              <span class="material-symbols-outlined text-title-sm text-cyan" aria-hidden="true">terminal</span>
+              <span data-design-text-token="label-lg">Preview nftables</span>
+            </button>
+            <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" onclick="applyRoutingPolicy()" class="inline-flex items-center justify-center gap-gutter-xs rounded bg-primary text-on-primary border border-primary px-gutter-md py-gutter-sm font-label text-label-lg transition-colors duration-state-change hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan">
+              <span class="material-symbols-outlined text-title-sm" aria-hidden="true">bolt</span>
+              <span data-design-text-token="label-lg">Apply Policy</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Segmented Tabs + Live Status Summary -->
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <!-- COMPONENT: tabs-horizontal -->
+          <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal">
+            <div role="tablist" aria-label="Egress Paths sections" class="inline-flex items-center rounded bg-surface-container border border-outline p-gutter-xs gap-gutter-xs">
+              <button role="tab" id="tab-live" aria-selected="true" aria-controls="panel-live" tabindex="0" onclick="switchTab(&#39;live&#39;)" class="rounded px-gutter-md py-gutter-xs bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change">
+                <span data-design-text-token="label-lg">Live Flow</span>
+              </button>
+              <button role="tab" id="tab-paths" aria-selected="false" aria-controls="panel-paths" tabindex="-1" onclick="switchTab(&#39;paths&#39;)" class="rounded px-gutter-md py-gutter-xs text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high font-label text-label-lg transition-colors duration-state-change">
+                <span data-design-text-token="label-lg">Paths</span>
+              </button>
+              <button role="tab" id="tab-strategies" aria-selected="false" aria-controls="panel-strategies" tabindex="-1" onclick="switchTab(&#39;strategies&#39;)" class="rounded px-gutter-md py-gutter-xs text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high font-label text-label-lg transition-colors duration-state-change">
+                <span data-design-text-token="label-lg">Strategies</span>
+              </button>
+              <button role="tab" id="tab-bindings" aria-selected="false" aria-controls="panel-bindings" tabindex="-1" onclick="switchTab(&#39;bindings&#39;)" class="rounded px-gutter-md py-gutter-xs text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high font-label text-label-lg transition-colors duration-state-change">
+                <span data-design-text-token="label-lg">Bindings</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Rotation Telemetry Strip + Digital Simulation Clock -->
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <div class="inline-flex items-center gap-gutter-xs rounded bg-surface-container border border-cyan px-gutter-md py-gutter-xs">
+              <span class="material-symbols-outlined text-title-sm text-cyan" aria-hidden="true">timer</span>
+              <span class="font-label text-label-sm text-on-surface-variant uppercase" data-design-text-token="label-sm">Sim Clock:</span>
+              <span id="sim-clock" class="font-mono text-mono-md text-cyan tabular-nums" data-design-text-token="mono-md">00:00.000</span>
+              <span class="rounded bg-surface-container-highest border border-outline px-gutter-xs font-mono text-mono-sm text-amber" data-design-text-token="mono-sm">10x</span>
+            </div>
+            <div class="inline-flex items-center gap-gutter-xs rounded bg-surface-container border border-outline px-gutter-md py-gutter-xs">
+              <span class="material-symbols-outlined text-title-sm text-cyan" aria-hidden="true">autorenew</span>
+              <span class="font-label text-label-sm text-on-surface-variant uppercase" data-design-text-token="label-sm">Next Rotate:</span>
+              <span id="rotate-countdown" class="font-mono text-mono-md text-on-surface tabular-nums" data-design-text-token="mono-md">00:42</span>
+            </div>
+            <button type="button" onclick="simulateRotationStep()" class="inline-flex items-center gap-gutter-xs rounded bg-surface-container-high border border-outline px-gutter-md py-gutter-xs font-label text-label-lg text-on-surface hover:bg-surface-container-highest transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-title-sm text-primary-soft" aria-hidden="true">skip_next</span>
+              <span data-design-text-token="label-lg">Step Rotation</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Mixnet OPSEC Warning Banner (dynamically shown when nmap is routed via mixnet) -->
+        <div id="mixnet-warning" class="hidden rounded bg-surface-container-high border border-amber px-canvas-pad py-gutter-sm flex items-center justify-between gap-gutter-md" role="alert">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-title-sm text-amber" aria-hidden="true">warning</span>
+            <p class="text-body-md text-on-surface" data-design-text-token="body-md">
+              <span class="font-label text-label-lg text-amber">OPSEC / Overlay Latency Warning:</span>
+              <span>nmap (uid 1001) is bound to a strategy containing Nym Mixnet or I2P (200–500ms/pkt, no native SOCKS5). Use TOR, Lokinet, or VPN for raw TCP/UDP scans.</span>
+            </p>
+          </div>
+          <button type="button" onclick="fixNmapBinding()" class="shrink-0 rounded bg-amber text-on-amber px-gutter-md py-gutter-xs font-label text-label-sm uppercase">
+            <span data-design-text-token="label-sm">Switch to TOR</span>
+          </button>
+        </div>
+
+        <!-- TAB PANEL 1: LIVE FLOW (Interactive Drag & Drop Sankey / Topology) -->
+        <section id="panel-live" role="tabpanel" aria-labelledby="tab-live" tabindex="0" class="flex flex-col gap-gutter-md">
+
+          <!-- Interactive Drag-and-Drop Instruction & Toast Bar -->
+          <div class="rounded bg-surface-container border border-outline px-canvas-pad py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-sm text-primary-soft" aria-hidden="true">cable</span>
+              <span class="text-body-md text-on-surface-variant" data-design-text-token="body-md">
+                <strong class="text-on-surface">Drag any card</strong> to reposition it, or <strong class="text-on-surface">click &amp; drag from any port (●) or wire tip</strong> to chain horizontally across Patterns, Timed Rotation, and Egress Paths.
+              </span>
+            </div>
+            <div class="flex items-center gap-gutter-sm">
+              <span id="flow-feedback" class="font-mono text-mono-sm text-emerald" data-design-text-token="mono-sm">5 columns · horizontal wire chaining active</span>
+              <button type="button" onclick="cleanUpLayout()" class="inline-flex items-center gap-gutter-xs rounded bg-surface-container-high border border-primary px-gutter-sm py-gutter-xs font-label text-label-sm uppercase text-primary-soft hover:bg-surface-container-highest">
+                <span class="material-symbols-outlined text-title-sm" aria-hidden="true">auto_fix_high</span>
+                <span data-design-text-token="label-sm">Clean Up Layout</span>
+              </button>
+              <button type="button" onclick="resetNodeLayout()" class="rounded bg-surface-container-high border border-outline px-gutter-sm py-gutter-xs font-label text-label-sm uppercase text-on-surface hover:bg-surface-container-highest">
+                <span data-design-text-token="label-sm">Reset Layout</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Blueprint Grid Topology Canvas (Freeform 2D Patch Bay) -->
+          <div id="flow-canvas" class="relative rounded blueprint-grid border border-outline p-canvas-pad overflow-x-auto select-none">
+            <!-- 5-Column Stage Header Strip -->
+            <div class="grid grid-cols-5 gap-gutter-md min-w-[1120px] pb-gutter-sm mb-gutter-sm border-b border-outline">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">1. Service (UID)</span>
+                <span class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">skuid</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">2. Pattern</span>
+                <span class="font-mono text-mono-sm text-primary-soft" data-design-text-token="mono-sm">mode</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label-sm uppercase text-amber" data-design-text-token="label-sm">3. Timed Rotation</span>
+                <span class="font-mono text-mono-sm text-amber" data-design-text-token="mono-sm">interval</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">4. Egress Path</span>
+                <span class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">redsocks</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">5. Exit IP</span>
+                <span class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">health</span>
+              </div>
+            </div>
+
+            <!-- Interactive 2D Stage for Draggable Nodes + Draggable Wires -->
+            <div id="flow-stage" class="relative min-w-[1120px] h-[640px]">
+              <svg id="flow-svg" class="absolute inset-0 w-full h-full z-10 overflow-visible"></svg>
+              <div id="flow-nodes" class="absolute inset-0 z-20 pointer-events-none"></div>
+              <svg id="pkt-overlay-svg" class="pointer-events-none absolute inset-0 w-full h-full z-30 overflow-visible" aria-hidden="true">
+                <defs>
+                  <filter id="pkt-glow" filterUnits="userSpaceOnUse" x="-100" y="-100" width="1600" height="1000">
+                    <feGaussianBlur stdDeviation="4" result="blur"></feGaussianBlur>
+                    <feMerge>
+                      <feMergeNode in="blur"></feMergeNode>
+                      <feMergeNode in="SourceGraphic"></feMergeNode>
+                    </feMerge>
+                  </filter>
+                </defs>
+                <g id="pkt-layer"></g>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Bottom Telemetry Dock (Status Tiles) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch">
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full rounded bg-surface-container border border-outline p-canvas-pad flex flex-col justify-between gap-gutter-xs">
+              <span class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">Active Redsocks Listeners</span>
+              <div class="flex items-baseline justify-between">
+                <span class="font-headline text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">7 / 8</span>
+                <span class="font-mono text-mono-sm text-emerald" data-design-text-token="mono-sm">1 direct passthrough</span>
+              </div>
+            </article>
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full rounded bg-surface-container border border-outline p-canvas-pad flex flex-col justify-between gap-gutter-xs">
+              <span class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">Total Egress Requests</span>
+              <div class="flex items-baseline justify-between">
+                <span id="stat-total-req" class="font-headline text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">14,820</span>
+                <span class="font-mono text-mono-sm text-cyan" data-design-text-token="mono-sm">182 req/min</span>
+              </div>
+            </article>
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full rounded bg-surface-container border border-outline p-canvas-pad flex flex-col justify-between gap-gutter-xs">
+              <span class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">OPSEC Rotation Coverage</span>
+              <div class="flex items-baseline justify-between">
+                <span class="font-headline text-headline-lg text-emerald tabular-nums" data-design-text-token="headline-lg">100%</span>
+                <span class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">all UIDs bound</span>
+              </div>
+            </article>
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full rounded bg-surface-container border border-outline p-canvas-pad flex flex-col justify-between gap-gutter-xs">
+              <span class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">Last nftables Atomic Swap</span>
+              <div class="flex items-baseline justify-between">
+                <span class="font-headline text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">18s ago</span>
+                <span class="font-mono text-mono-sm text-primary-soft" data-design-text-token="mono-sm">0 dropped pkts</span>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- TAB PANEL 2: PATHS (CRUD + Health + Test Path) -->
+        <section id="panel-paths" role="tabpanel" aria-labelledby="tab-paths" tabindex="0" class="hidden flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+            <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Configured Egress Paths</h2>
+            <button type="button" onclick="addSamplePath()" class="inline-flex items-center gap-gutter-xs rounded bg-primary text-on-primary px-gutter-md py-gutter-xs font-label text-label-lg">
+              <span class="material-symbols-outlined text-title-sm" aria-hidden="true">add</span>
+              <span data-design-text-token="label-lg">Add Egress Path</span>
+            </button>
+          </div>
+          <div id="paths-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md items-stretch"></div>
+        </section>
+
+        <!-- TAB PANEL 3: STRATEGIES (Mode selector + Drag-to-reorder paths) -->
+        <section id="panel-strategies" role="tabpanel" aria-labelledby="tab-strategies" tabindex="0" class="hidden flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+            <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Path Strategies &amp; Rotation Patterns</h2>
+            <span class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">Drag paths inside a strategy to reorder failover / rotation sequence</span>
+          </div>
+          <div id="strategies-grid" class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md items-stretch"></div>
+        </section>
+
+        <!-- TAB PANEL 4: BINDINGS (Table: service -> strategy) -->
+        <section id="panel-bindings" role="tabpanel" aria-labelledby="tab-bindings" tabindex="0" class="hidden flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+            <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Service-to-Strategy Bindings</h2>
+            <span class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">* = default fallback for unbound UIDs</span>
+          </div>
+          <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="w-full rounded bg-surface-container border border-outline overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-surface-container-high border-b border-outline">
+                <tr>
+                  <th scope="col" class="px-gutter-md py-gutter-sm"><span class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">Service</span></th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm"><span class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">UNIX UID</span></th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm"><span class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">Assigned Strategy</span></th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm"><span class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">Current Active Path</span></th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm"><span class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">Exit IP</span></th>
+                </tr>
+              </thead>
+              <tbody id="bindings-tbody" class="divide-y divide-outline"></tbody>
+            </table>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- Slide-Over Inspector Drawer (480px): Generated nftables & Compose Overlay -->
+    <div id="nft-drawer-backdrop" class="hidden fixed inset-0 z-40 bg-surface/80 flex justify-end" onclick="if(event.target===this) toggleDrawer(false)">
+      <aside class="w-full max-w-[480px] min-h-screen bg-surface-container-high border-l border-outline p-canvas-pad flex flex-col gap-gutter-md overflow-y-auto">
+        <div class="flex items-center justify-between pb-gutter-sm border-b border-outline">
+          <div>
+            <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Generated IaC &amp; nftables</h2>
+            <p class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">deploy/fleet/cell/base-cell.nft</p>
+          </div>
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Close inspector" onclick="toggleDrawer(false)" class="inline-flex items-center justify-center rounded bg-surface-container-highest text-on-surface-variant border border-outline p-gutter-xs hover:text-on-surface">
+            <span class="material-symbols-outlined text-title-sm" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm uppercase text-primary-soft" data-design-text-token="label-sm">Per-UID nftables Output Chain</span>
+          <pre id="nft-preview-code" class="rounded bg-surface border border-outline p-gutter-md font-mono text-mono-sm text-on-surface overflow-x-auto whitespace-pre"></pre>
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm uppercase text-cyan" data-design-text-token="label-sm">compose.egress-paths.yml (redsocks sidecars)</span>
+          <pre id="compose-preview-code" class="rounded bg-surface border border-outline p-gutter-md font-mono text-mono-sm text-on-surface-variant overflow-x-auto whitespace-pre"></pre>
+        </div>
+      </aside>
+    </div>
+
+  </div>
+
+  <script>
+    // Domain Data Model matching Idea 4 + Composable Strategies + I2P / Lokinet
+    const egressPaths = [
+      { id: 'pia-us-east', type: 'vpn', label: 'PIA US-East', port: 12345, detail: 'wg0 · WireGuard', exitIp: '198.51.100.14', country: 'US', latencyMs: 38, healthy: true, requests: 6420 },
+      { id: 'vpn-ch-06', type: 'vpn', label: 'Proton CH-06', port: 12351, detail: 'wg1 · WireGuard', exitIp: '185.159.157.24', country: 'CH', latencyMs: 48, healthy: true, requests: 3120 },
+      { id: 'tor-default', type: 'tor', label: 'TOR Default', port: 12346, detail: '127.0.0.1:9050', exitIp: '185.220.101.42', country: 'DE', latencyMs: 142, healthy: true, requests: 4180 },
+      { id: 'lokinet-exit', type: 'loki', label: 'Lokinet Exit', port: 12350, detail: 'lokitun0 · Oxen onion', exitIp: '185.195.232.66', country: 'NL', latencyMs: 185, healthy: true, requests: 2140 },
+      { id: 'nym-mixnet', type: 'mixnet', label: 'Nym Mixnet', port: 12347, detail: 'nym-socks5 :1080', exitIp: '146.70.118.91', country: 'CH', latencyMs: 340, healthy: true, requests: 1890 },
+      { id: 'i2p-eepproxy', type: 'i2p', label: 'I2P Outproxy', port: 12349, detail: '127.0.0.1:4444 · HTTP/SOCKS', exitIp: '193.138.218.74', country: 'IS', latencyMs: 290, healthy: true, requests: 1240 },
+      { id: 'socks-nl-02', type: 'socks-proxy', label: 'SOCKS5 NL-02', port: 12348, detail: '45.155.205.19:1080', exitIp: '45.155.205.19', country: 'NL', latencyMs: 64, healthy: true, requests: 1410 },
+      { id: 'direct', type: 'direct', label: 'Cell Direct', port: null, detail: 'eth0 passthrough', exitIp: '203.0.113.8', country: 'Cell', latencyMs: 12, healthy: true, requests: 920 }
+    ];
+
+    const strategies = [
+      { id: 'tor-stealth', name: 'TOR Stealth', mode: 'single', paths: ['tor-default'], fallbackPath: 'lokinet-exit', activeIdx: 0, rotateAfter: null },
+      { id: 'vpn-timed-waterfall', name: 'VPN Timed -> TOR', mode: 'timed-rotate', paths: ['pia-us-east', 'vpn-ch-06'], fallbackPath: 'tor-default', activeIdx: 0, rotateAfter: '120s' },
+      { id: 'recon-mixnet-i2p', name: 'Deep Recon Mix', mode: 'round-robin', paths: ['nym-mixnet', 'i2p-eepproxy'], fallbackPath: 'lokinet-exit', activeIdx: 0, rotateAfter: '25 req' },
+      { id: 'quiet-rotation', name: 'Quiet rotation', mode: 'round-robin', paths: ['pia-us-east', 'socks-nl-02', 'lokinet-exit', 'tor-default'], fallbackPath: 'direct', activeIdx: 0, rotateAfter: '50 req' }
+    ];
+
+    const services = [
+      { id: 'nmap', name: 'nmap', uid: 1001, strategyId: 'tor-stealth', desc: 'SYN/port scanner' },
+      { id: 'spiderfoot', name: 'spiderfoot', uid: 1002, strategyId: 'recon-mixnet-i2p', desc: 'OSINT HTTP recon' },
+      { id: 'nuclei', name: 'nuclei', uid: 1003, strategyId: 'vpn-timed-waterfall', desc: 'Template fuzzer' },
+      { id: 'curl', name: 'curl', uid: 1004, strategyId: 'quiet-rotation', desc: 'Ad-hoc HTTP probe' },
+      { id: '*', name: '* (default)', uid: 'default', strategyId: 'vpn-timed-waterfall', desc: 'Fallback catch-all' }
+    ];
+
+    let selectedServiceId = 'nmap';
+    let dragPayload = null;
+    let countdownSec = 42;
+
+    function getPath(id) {
+      return egressPaths.find(p => p.id === id) || egressPaths[0];
+    }
+
+    function getStrategy(id) {
+      return strategies.find(s => s.id === id) || strategies[0];
+    }
+
+    function getActivePathForStrategy(strat) {
+      const pathId = strat.paths[strat.activeIdx % strat.paths.length];
+      return getPath(pathId);
+    }
+
+    function setDataMode(mode) {
+      const mockBtn = document.getElementById('btn-mode-mock');
+      const liveBtn = document.getElementById('btn-mode-live');
+      if (mode === 'MOCK') {
+        mockBtn.className = 'rounded px-gutter-sm py-gutter-xs bg-amber text-on-amber font-label text-label-sm uppercase transition-colors duration-state-change';
+        liveBtn.className = 'rounded px-gutter-sm py-gutter-xs text-on-surface-variant hover:text-on-surface font-label text-label-sm uppercase transition-colors duration-state-change';
+      } else {
+        liveBtn.className = 'rounded px-gutter-sm py-gutter-xs bg-emerald text-on-emerald font-label text-label-sm uppercase transition-colors duration-state-change';
+        mockBtn.className = 'rounded px-gutter-sm py-gutter-xs text-on-surface-variant hover:text-on-surface font-label text-label-sm uppercase transition-colors duration-state-change';
+      }
+    }
+
+    function switchTab(tabName) {
+      const tabs = ['live', 'paths', 'strategies', 'bindings'];
+      tabs.forEach(t => {
+        const btn = document.getElementById('tab-' + t);
+        const panel = document.getElementById('panel-' + t);
+        const active = t === tabName;
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        btn.setAttribute('tabindex', active ? '0' : '-1');
+        btn.className = active
+          ? 'rounded px-gutter-md py-gutter-xs bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change'
+          : 'rounded px-gutter-md py-gutter-xs text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high font-label text-label-lg transition-colors duration-state-change';
+        if (active) {
+          panel.classList.remove('hidden');
+          panel.classList.add('flex');
+        } else {
+          panel.classList.add('hidden');
+          panel.classList.remove('flex');
+        }
+      });
+      if (tabName === 'live') requestAnimationFrame(drawFlowLines);
+    }
+
+    function renderAll() {
+      renderFlowColumns();
+      renderPathsTab();
+      renderStrategiesTab();
+      renderBindingsTab();
+      checkMixnetWarning();
+      updateNftPreview();
+      requestAnimationFrame(drawFlowLines);
+    }
+
+    function checkMixnetWarning() {
+      const nmap = services.find(s => s.id === 'nmap');
+      const strat = getStrategy(nmap.strategyId);
+      const usesHighLatencyOverlay = strat.paths.includes('nym-mixnet') || strat.paths.includes('i2p-eepproxy');
+      const banner = document.getElementById('mixnet-warning');
+      if (usesHighLatencyOverlay) banner.classList.remove('hidden');
+      else banner.classList.add('hidden');
+    }
+
+    function fixNmapBinding() {
+      const nmap = services.find(s => s.id === 'nmap');
+      nmap.strategyId = 'tor-stealth';
+      document.getElementById('flow-feedback').textContent = 'Rebound nmap (uid 1001) -> TOR Stealth';
+      renderAll();
+    }
+
+    // Dedicated Timed Rotation nodes (Column 3)
+    const timedRotations = [
+      { id: 'timed-120s', label: 'Timed 120s', interval: '120s', desc: 'VPN pool swap' },
+      { id: 'timed-45s', label: 'Timed 45s', interval: '45s', desc: 'Rapid recon' },
+      { id: 'timed-300s', label: 'Timed 300s', interval: '300s', desc: 'TOR / Loki circuit' },
+      { id: 'timed-bypass', label: 'No Timer', interval: '0s', desc: 'Static / per-req' }
+    ];
+
+    // Freeform 2D node positions (initialized into 5 clean vertical columns)
+    const nodePositions = {};
+    function resetNodeLayout() {
+      const colX = [0, 232, 464, 696, 928];
+      services.forEach((s, i) => { nodePositions['svc:' + s.id] = { x: colX[0], y: i * 108 }; });
+      strategies.forEach((st, i) => { nodePositions['strat:' + st.id] = { x: colX[1], y: i * 130 }; });
+      timedRotations.forEach((tr, i) => { nodePositions['timed:' + tr.id] = { x: colX[2], y: i * 130 }; });
+      egressPaths.forEach((p, i) => { nodePositions['path:' + p.id] = { x: colX[3], y: i * 76 }; });
+      egressPaths.forEach((p, i) => { nodePositions['exit:' + p.id] = { x: colX[4], y: i * 76 }; });
+      if (document.getElementById('flow-nodes')) renderFlowColumns();
+      requestAnimationFrame(drawFlowLines);
+    }
+
+    let simClockMs = 0;
+    const streamingServices = new Set();
+    const streamIntervals = {};
+    const activePackets = [];
+    let pktAnimRunning = false;
+    const PKT_PX_PER_SEC = 360; // +50% speed (240 -> 360 px/s)
+
+    // Explicit horizontal wire graph (supports Service -> Pattern -> Timed -> Path -> Exit AND horizontal chaining)
+    let wires = [
+      { id: 'w1', from: 'svc:nmap', to: 'strat:tor-stealth' },
+      { id: 'w2', from: 'svc:spiderfoot', to: 'strat:recon-mixnet-i2p' },
+      { id: 'w3', from: 'svc:nuclei', to: 'strat:vpn-timed-waterfall' },
+      { id: 'w4', from: 'svc:curl', to: 'strat:quiet-rotation' },
+      { id: 'w5', from: 'svc:*', to: 'strat:vpn-timed-waterfall' },
+      // Pattern -> Timed Rotation
+      { id: 'w6', from: 'strat:tor-stealth', to: 'timed:timed-bypass' },
+      { id: 'w7', from: 'strat:vpn-timed-waterfall', to: 'timed:timed-120s' },
+      { id: 'w8', from: 'strat:recon-mixnet-i2p', to: 'timed:timed-45s' },
+      { id: 'w9', from: 'strat:quiet-rotation', to: 'timed:timed-300s' },
+      // Timed Rotation -> Egress Paths (horizontal fan-out)
+      { id: 'w10', from: 'timed:timed-bypass', to: 'path:tor-default' },
+      { id: 'w11', from: 'timed:timed-120s', to: 'path:pia-us-east' },
+      { id: 'w12', from: 'timed:timed-120s', to: 'path:vpn-ch-06' },
+      { id: 'w13', from: 'timed:timed-45s', to: 'path:nym-mixnet' },
+      { id: 'w14', from: 'timed:timed-45s', to: 'path:i2p-eepproxy' },
+      { id: 'w15', from: 'timed:timed-300s', to: 'path:lokinet-exit' },
+      { id: 'w16', from: 'timed:timed-300s', to: 'path:socks-nl-02' },
+      // Egress Path -> Exit IP
+      ...egressPaths.map((p, i) => ({ id: 'wex-' + i, from: 'path:' + p.id, to: 'exit:' + p.id }))
+    ];
+
+    resetNodeLayout();
+
+    let dragState = null; // { mode: 'node' | 'wire-new' | 'wire-relink', ... }
+
+    function renderFlowColumns() {
+      const container = document.getElementById('flow-nodes');
+      if (!container) return;
+
+      const allCards = [];
+
+      // 1. Services
+      services.forEach(svc => {
+        const nid = 'svc:' + svc.id;
+        const pos = nodePositions[nid];
+        const isSel = svc.id === selectedServiceId;
+        const isStreaming = streamingServices.has(svc.id);
+        allCards.push(`
+          <div id="card-${nid}" data-node-id="${nid}" style="left:${pos.x}px; top:${pos.y}px; width:196px;"
+            class="pointer-events-auto absolute rounded bg-surface-container-high border ${isSel ? 'border-primary' : 'border-outline'} p-gutter-sm flex flex-col gap-gutter-xs hover:bg-surface-container-highest transition-colors duration-state-change">
+            <div data-drag-handle="${nid}" class="cursor-grab active:cursor-grabbing flex items-center justify-between gap-gutter-xs">
+              <div class="flex items-center gap-gutter-xs">
+                <span class="material-symbols-outlined text-title-sm text-on-surface-variant" aria-hidden="true">drag_indicator</span>
+                <span class="font-mono text-mono-md text-on-surface">${svc.name}</span>
+              </div>
+              <span class="font-mono text-mono-sm text-on-surface-variant">uid ${svc.uid}</span>
+            </div>
+            <div class="flex items-center justify-between gap-gutter-xs">
+              <span class="font-mono text-mono-sm text-on-surface-variant">${svc.desc}</span>
+              <button type="button" aria-pressed="${isStreaming}" onclick="event.stopPropagation(); togglePacketStream('${svc.id}')"
+                class="shrink-0 inline-flex items-center gap-gutter-xs rounded px-gutter-xs py-gutter-xs font-mono text-mono-sm border transition-colors duration-state-change ${isStreaming ? 'bg-emerald text-on-emerald border-emerald' : 'bg-surface-container text-on-surface border-outline hover:border-primary'}">
+                <span class="w-1.5 h-1.5 rounded-full ${isStreaming ? 'bg-on-emerald' : 'bg-primary'}"></span>
+                <span>${isStreaming ? 'Pulse ON' : 'Send pkt'}</span>
+              </button>
+            </div>
+            <button type="button" data-port-out="${nid}" title="Drag wire to Pattern, Timed Rotation, or Path"
+              class="absolute -right-2 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-primary border border-surface cursor-crosshair hover:scale-125 transition-transform"></button>
+          </div>
+        `);
+      });
+
+      // 2. Patterns / Strategies
+      strategies.forEach(strat => {
+        const nid = 'strat:' + strat.id;
+        const pos = nodePositions[nid];
+        allCards.push(`
+          <div id="card-${nid}" data-node-id="${nid}" style="left:${pos.x}px; top:${pos.y}px; width:196px;"
+            class="pointer-events-auto absolute rounded bg-surface-container border border-outline p-gutter-sm flex flex-col gap-gutter-xs hover:border-primary transition-colors duration-state-change">
+            <button type="button" data-port-in="${nid}" title="Input port"
+              class="absolute -left-2 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-surface-container-highest border border-on-surface-variant cursor-crosshair"></button>
+            <div data-drag-handle="${nid}" class="cursor-grab active:cursor-grabbing flex items-center justify-between gap-gutter-xs">
+              <span class="font-title text-title-sm text-on-surface">${strat.name}</span>
+              <span class="material-symbols-outlined text-title-sm text-on-surface-variant" aria-hidden="true">drag_indicator</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="rounded bg-surface-container-highest border border-outline px-gutter-xs font-mono text-mono-sm text-primary-soft">${strat.mode}</span>
+              <span class="font-mono text-mono-sm text-on-surface-variant">${strat.rotateAfter || 'static'}</span>
+            </div>
+            <button type="button" data-port-out="${nid}" title="Drag wire to Timed Rotation or Path"
+              class="absolute -right-2 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-emerald border border-surface cursor-crosshair hover:scale-125 transition-transform"></button>
+          </div>
+        `);
+      });
+
+      // 3. Timed Rotation (Dedicated Vertical Column)
+      timedRotations.forEach(tr => {
+        const nid = 'timed:' + tr.id;
+        const pos = nodePositions[nid];
+        allCards.push(`
+          <div id="card-${nid}" data-node-id="${nid}" style="left:${pos.x}px; top:${pos.y}px; width:196px;"
+            class="pointer-events-auto absolute rounded bg-surface-container border border-amber p-gutter-sm flex flex-col gap-gutter-xs hover:bg-surface-container-high transition-colors duration-state-change">
+            <button type="button" data-port-in="${nid}" title="Input port"
+              class="absolute -left-2 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-surface-container-highest border border-amber cursor-crosshair"></button>
+            <div data-drag-handle="${nid}" class="cursor-grab active:cursor-grabbing flex items-center justify-between gap-gutter-xs">
+              <span class="font-title text-title-sm text-amber">${tr.label}</span>
+              <span class="material-symbols-outlined text-title-sm text-on-surface-variant" aria-hidden="true">schedule</span>
+            </div>
+            <div class="font-mono text-mono-sm text-on-surface-variant">${tr.desc}</div>
+            <button type="button" data-port-out="${nid}" title="Drag wire to Egress Path"
+              class="absolute -right-2 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-amber border border-surface cursor-crosshair hover:scale-125 transition-transform"></button>
+          </div>
+        `);
+      });
+
+      // 4. Egress Paths (can also chain horizontally to other paths!)
+      egressPaths.forEach(p => {
+        const nid = 'path:' + p.id;
+        const pos = nodePositions[nid];
+        allCards.push(`
+          <div id="card-${nid}" data-node-id="${nid}" style="left:${pos.x}px; top:${pos.y}px; width:196px;"
+            class="pointer-events-auto absolute rounded bg-surface-container-high border border-outline p-gutter-xs px-gutter-sm flex flex-col gap-gutter-xs hover:border-emerald transition-colors duration-state-change">
+            <button type="button" data-port-in="${nid}" title="Input port"
+              class="absolute -left-2 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-surface-container-highest border border-emerald cursor-crosshair"></button>
+            <div data-drag-handle="${nid}" class="cursor-grab active:cursor-grabbing flex items-center justify-between gap-gutter-xs">
+              <span class="font-mono text-mono-sm text-on-surface">${p.id}</span>
+              <span class="rounded bg-surface border border-outline px-gutter-xs font-mono text-mono-sm text-cyan uppercase">${p.type}</span>
+            </div>
+            <div class="font-mono text-mono-sm text-on-surface-variant">${p.port ? ':' + p.port : 'direct'} · ${p.country}</div>
+            <button type="button" data-port-out="${nid}" title="Drag wire to Exit IP or chain to fallback Path"
+              class="absolute -right-2 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-cyan border border-surface cursor-crosshair hover:scale-125 transition-transform"></button>
+          </div>
+        `);
+      });
+
+      // 5. Exit IPs & Health
+      egressPaths.forEach(p => {
+        const nid = 'exit:' + p.id;
+        const pos = nodePositions[nid];
+        allCards.push(`
+          <div id="card-${nid}" data-node-id="${nid}" style="left:${pos.x}px; top:${pos.y}px; width:192px;"
+            class="pointer-events-auto absolute rounded bg-surface-container border border-outline p-gutter-xs px-gutter-sm flex flex-col gap-gutter-xs">
+            <button type="button" data-port-in="${nid}" title="Input port"
+              class="absolute -left-2 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-surface-container-highest border border-cyan"></button>
+            <div data-drag-handle="${nid}" class="cursor-grab active:cursor-grabbing flex items-center justify-between gap-gutter-xs">
+              <span class="font-mono text-mono-sm text-on-surface tabular-nums">${p.exitIp}</span>
+              <span class="font-mono text-mono-sm ${p.latencyMs > 250 ? 'text-amber' : 'text-emerald'} tabular-nums">${p.latencyMs}ms</span>
+            </div>
+            <div class="font-mono text-mono-sm text-on-surface-variant tabular-nums">${p.requests.toLocaleString()} req</div>
+          </div>
+        `);
+      });
+
+      container.innerHTML = allCards.join('');
+    }
+
+    function getPortCoords(nodeId, side) {
+      const stage = document.getElementById('flow-stage');
+      const card = document.getElementById('card-' + nodeId);
+      if (!stage || !card) return null;
+      const sr = stage.getBoundingClientRect();
+      const cr = card.getBoundingClientRect();
+      return {
+        x: (side === 'out' ? cr.right : cr.left) - sr.left,
+        y: cr.top + cr.height / 2 - sr.top
+      };
+    }
+
+    function drawFlowLines(previewLine) {
+      const svg = document.getElementById('flow-svg');
+      if (!svg) return;
+      let html = '';
+
+      wires.forEach(w => {
+        const a = getPortCoords(w.from, 'out');
+        const b = getPortCoords(w.to, 'in');
+        if (!a || !b) return;
+        const dx = Math.max(40, Math.abs(b.x - a.x) * 0.5);
+        const d = `M ${a.x} ${a.y} C ${a.x + dx} ${a.y}, ${b.x - dx} ${b.y}, ${b.x} ${b.y}`;
+        let color = '#94a3b8';
+        if (w.from.startsWith('svc:')) color = w.from === 'svc:' + selectedServiceId ? '#dc2626' : '#64748b';
+        else if (w.from.startsWith('strat:')) color = '#10b981';
+        else if (w.from.startsWith('timed:')) color = '#f59e0b';
+        else if (w.from.startsWith('path:')) color = '#06b6d4';
+
+        html += `
+          <g class="group">
+            <path id="wire-path-${w.id}" d="${d}" fill="none" stroke="${color}" stroke-width="2.2" stroke-opacity="0.85" class="flow-line pointer-events-auto cursor-pointer" onclick="removeWire('${w.id}')" title="Click wire to disconnect" />
+            <circle cx="${b.x - 6}" cy="${b.y}" r="5.5" fill="${color}" stroke="#0d0a0c" stroke-width="1.5"
+              data-wire-tip="${w.id}" class="pointer-events-auto cursor-grab active:cursor-grabbing" />
+          </g>
+        `;
+      });
+
+      if (previewLine) {
+        const dx = Math.max(40, Math.abs(previewLine.x2 - previewLine.x1) * 0.5);
+        const d = `M ${previewLine.x1} ${previewLine.y1} C ${previewLine.x1 + dx} ${previewLine.y1}, ${previewLine.x2 - dx} ${previewLine.y2}, ${previewLine.x2} ${previewLine.y2}`;
+        html += `<path d="${d}" fill="none" stroke="#dc2626" stroke-width="2.5" stroke-dasharray="6 4" />`;
+      }
+
+      svg.innerHTML = html;
+    }
+
+    function formatSimClock(ms) {
+      const mins = Math.floor(ms / 60000);
+      const secs = Math.floor((ms % 60000) / 1000);
+      const remMs = Math.floor(ms % 1000);
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${String(remMs).padStart(3, '0')}`;
+    }
+
+    function togglePacketStream(svcId) {
+      selectedServiceId = svcId;
+      if (streamingServices.has(svcId)) {
+        streamingServices.delete(svcId);
+        clearInterval(streamIntervals[svcId]);
+        delete streamIntervals[svcId];
+        document.getElementById('flow-feedback').textContent = `Stopped packet pulse for ${svcId}`;
+      } else {
+        streamingServices.add(svcId);
+        spawnPacket(svcId);
+        streamIntervals[svcId] = setInterval(() => spawnPacket(svcId), 1000);
+        document.getElementById('flow-feedback').textContent = `Streaming ${svcId} pulse (1 pkt / 1.0s @ 360 px/s)`;
+      }
+      renderFlowColumns();
+      drawFlowLines();
+    }
+
+    function spawnPacket(svcId) {
+      const steps = [];
+      let curr = 'svc:' + svcId;
+      const visited = new Set([curr]);
+      steps.push({ kind: 'card', nodeId: curr });
+
+      for (let hop = 0; hop < 6; hop++) {
+        const outgoing = wires.filter(w => w.from === curr && !visited.has(w.to));
+        if (!outgoing.length) break;
+        const chosen = outgoing[Math.floor(Math.random() * outgoing.length)];
+        steps.push({ kind: 'wire', wire: chosen });
+        steps.push({ kind: 'card', nodeId: chosen.to });
+        visited.add(chosen.to);
+        curr = chosen.to;
+      }
+
+      if (steps.length <= 1) return;
+      const exitStep = [...steps].reverse().find(s => s.kind === 'card' && s.nodeId.startsWith('path:'));
+      const exitPath = exitStep ? getPath(exitStep.nodeId.slice(5)) : null;
+
+      activePackets.push({
+        svcId,
+        steps,
+        stepIdx: 0,
+        segStart: null,
+        exitPath
+      });
+
+      if (!pktAnimRunning) {
+        pktAnimRunning = true;
+        requestAnimationFrame(renderPacketFrame);
+      }
+    }
+
+    function renderPacketFrame(ts) {
+      const pktLayer = document.getElementById('pkt-layer');
+      const clockEl = document.getElementById('sim-clock');
+      const stage = document.getElementById('flow-stage');
+      if (!pktLayer || !stage) {
+        pktAnimRunning = false;
+        return;
+      }
+
+      const sr = stage.getBoundingClientRect();
+      let svgOut = '';
+
+      for (let i = activePackets.length - 1; i >= 0; i--) {
+        const pkt = activePackets[i];
+        if (!pkt.segStart) pkt.segStart = ts;
+        const curStep = pkt.steps[pkt.stepIdx];
+
+        let stepDist = 180;
+        if (curStep.kind === 'wire') {
+          const pEl = document.getElementById('wire-path-' + curStep.wire.id);
+          if (pEl) stepDist = Math.max(40, pEl.getTotalLength());
+        } else if (curStep.kind === 'card') {
+          const cEl = document.getElementById('card-' + curStep.nodeId);
+          if (cEl) stepDist = cEl.getBoundingClientRect().width;
+        }
+
+        const duration = (stepDist / PKT_PX_PER_SEC) * 1000;
+        const t = Math.min(1, (ts - pkt.segStart) / duration);
+
+        if (curStep.kind === 'wire') {
+          const pathEl = document.getElementById('wire-path-' + curStep.wire.id);
+          if (pathEl) {
+            const len = pathEl.getTotalLength();
+            const pt = pathEl.getPointAtLength(len * t);
+            svgOut += `
+              <circle cx="${pt.x}" cy="${pt.y}" r="8" fill="#fca5a5" fill-opacity="0.35" filter="url(#pkt-glow)" />
+              <circle cx="${pt.x}" cy="${pt.y}" r="4.5" fill="#ffffff" stroke="#dc2626" stroke-width="2" filter="url(#pkt-glow)" />
+            `;
+          }
+        } else if (curStep.kind === 'card') {
+          const cardEl = document.getElementById('card-' + curStep.nodeId);
+          if (cardEl) {
+            const cr = cardEl.getBoundingClientRect();
+            const x = (cr.left - sr.left) + cr.width * t;
+            const y = cr.top - sr.top;
+            const h = cr.height;
+            let beamColor = '#dc2626';
+            if (curStep.nodeId.startsWith('strat:')) beamColor = '#10b981';
+            else if (curStep.nodeId.startsWith('timed:')) beamColor = '#f59e0b';
+            else if (curStep.nodeId.startsWith('path:')) beamColor = '#06b6d4';
+            else if (curStep.nodeId.startsWith('exit:')) {
+              const ep = getPath(curStep.nodeId.slice(5));
+              beamColor = ep && ep.latencyMs > 250 ? '#f59e0b' : '#10b981';
+            }
+            svgOut += `
+              <rect x="${x - 7}" y="${y}" width="14" height="${h}" rx="2" fill="${beamColor}" fill-opacity="0.45" filter="url(#pkt-glow)" />
+              <rect x="${x - 1.5}" y="${y}" width="3" height="${h}" rx="1" fill="${beamColor}" filter="url(#pkt-glow)" />
+            `;
+          }
+        }
+
+        if (t >= 1) {
+          if (pkt.stepIdx < pkt.steps.length - 1) {
+            pkt.stepIdx++;
+            pkt.segStart = ts;
+          } else {
+            if (pkt.exitPath) pkt.exitPath.requests += 1;
+            activePackets.splice(i, 1);
+          }
+        }
+      }
+
+      pktLayer.innerHTML = svgOut;
+
+      if (activePackets.length > 0 || streamingServices.size > 0) {
+        simClockMs += 160; // accelerated 10x clock tick per frame while packets flow
+        if (clockEl) clockEl.textContent = formatSimClock(simClockMs);
+        requestAnimationFrame(renderPacketFrame);
+      } else {
+        pktAnimRunning = false;
+      }
+    }
+
+    // Topological Barycenter Layout Cleaner to minimize wire crossings
+    function cleanUpLayout() {
+      const colX = [0, 232, 464, 696, 928];
+      const cols = [
+        services.map(s => 'svc:' + s.id),
+        strategies.map(st => 'strat:' + st.id),
+        timedRotations.map(tr => 'timed:' + tr.id),
+        egressPaths.map(p => 'path:' + p.id),
+        egressPaths.map(p => 'exit:' + p.id)
+      ];
+
+      // Keep Col 1 ordered, then sort each downstream column by average Y of incoming wired parents
+      cols[0].forEach((nid, i) => { nodePositions[nid] = { x: colX[0], y: i * 112 }; });
+      for (let c = 1; c < cols.length; c++) {
+        const sorted = [...cols[c]].sort((a, b) => {
+          const avgY = (id) => {
+            const parents = wires.filter(w => w.to === id).map(w => nodePositions[w.from]?.y).filter(y => y !== undefined);
+            return parents.length ? parents.reduce((s, y) => s + y, 0) / parents.length : 9999;
+          };
+          return avgY(a) - avgY(b);
+        });
+        const gapY = c >= 3 ? 76 : 130;
+        sorted.forEach((nid, i) => { nodePositions[nid] = { x: colX[c], y: i * gapY }; });
+      }
+      renderFlowColumns();
+      requestAnimationFrame(() => drawFlowLines());
+      document.getElementById('flow-feedback').textContent = 'Layout cleaned: nodes aligned to minimize wire crossings';
+    }
+
+    function removeWire(wireId) {
+      wires = wires.filter(w => w.id !== wireId);
+      document.getElementById('flow-feedback').textContent = 'Wire disconnected (click & drag from any port to re-link)';
+      drawFlowLines();
+    }
+
+    // Pointer-based Freeform Node Drag + Wire Drag & Drop
+    document.addEventListener('pointerdown', (e) => {
+      const stage = document.getElementById('flow-stage');
+      if (!stage || !stage.contains(e.target)) return;
+      const sr = stage.getBoundingClientRect();
+
+      // 1. Dragging an existing wire's tip to re-route it
+      const wireTip = e.target.closest('[data-wire-tip]');
+      if (wireTip) {
+        e.preventDefault();
+        const wid = wireTip.getAttribute('data-wire-tip');
+        const wire = wires.find(w => w.id === wid);
+        if (!wire) return;
+        const startPt = getPortCoords(wire.from, 'out');
+        wires = wires.filter(w => w.id !== wid);
+        dragState = { mode: 'wire', fromId: wire.from, x1: startPt.x, y1: startPt.y };
+        drawFlowLines({ x1: startPt.x, y1: startPt.y, x2: e.clientX - sr.left, y2: e.clientY - sr.top });
+        return;
+      }
+
+      // 2. Dragging from an output port to create a new wire
+      const outPort = e.target.closest('[data-port-out]');
+      if (outPort) {
+        e.preventDefault();
+        const fromId = outPort.getAttribute('data-port-out');
+        const startPt = getPortCoords(fromId, 'out');
+        dragState = { mode: 'wire', fromId, x1: startPt.x, y1: startPt.y };
+        drawFlowLines({ x1: startPt.x, y1: startPt.y, x2: e.clientX - sr.left, y2: e.clientY - sr.top });
+        return;
+      }
+
+      // 3. Dragging any node card around the 2D canvas
+      const handle = e.target.closest('[data-drag-handle]');
+      if (handle) {
+        e.preventDefault();
+        const nid = handle.getAttribute('data-drag-handle');
+        if (nid.startsWith('svc:')) selectedServiceId = nid.slice(4);
+        const pos = nodePositions[nid];
+        dragState = { mode: 'node', nid, startMouseX: e.clientX, startMouseY: e.clientY, startX: pos.x, startY: pos.y };
+      }
+    });
+
+    document.addEventListener('pointermove', (e) => {
+      if (!dragState) return;
+      const stage = document.getElementById('flow-stage');
+      const sr = stage.getBoundingClientRect();
+
+      if (dragState.mode === 'node') {
+        const nx = Math.max(0, Math.min(sr.width - 196, dragState.startX + (e.clientX - dragState.startMouseX)));
+        const ny = Math.max(0, Math.min(sr.height - 64, dragState.startY + (e.clientY - dragState.startMouseY)));
+        nodePositions[dragState.nid] = { x: nx, y: ny };
+        const card = document.getElementById('card-' + dragState.nid);
+        if (card) {
+          card.style.left = nx + 'px';
+          card.style.top = ny + 'px';
+        }
+        drawFlowLines();
+      } else if (dragState.mode === 'wire') {
+        drawFlowLines({ x1: dragState.x1, y1: dragState.y1, x2: e.clientX - sr.left, y2: e.clientY - sr.top });
+      }
+    });
+
+    document.addEventListener('pointerup', (e) => {
+      if (!dragState) return;
+      if (dragState.mode === 'wire') {
+        const targetCard = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-node-id]');
+        if (targetCard) {
+          const toId = targetCard.getAttribute('data-node-id');
+          if (toId && toId !== dragState.fromId) {
+            wires.push({ id: 'w-' + Date.now(), from: dragState.fromId, to: toId });
+            if (dragState.fromId.startsWith('svc:') && toId.startsWith('strat:')) {
+              const svc = services.find(s => s.id === dragState.fromId.slice(4));
+              if (svc) svc.strategyId = toId.slice(6);
+            }
+            document.getElementById('flow-feedback').textContent = `Wired ${dragState.fromId} -> ${toId}`;
+            checkMixnetWarning();
+            updateNftPreview();
+          }
+        }
+        drawFlowLines();
+      }
+      dragState = null;
+    });
+
+    function simulateRotationStep() {
+      strategies.forEach(s => {
+        if (s.paths.length > 1 && (s.mode === 'round-robin' || s.mode === 'timed-rotate' || s.mode === 'random')) {
+          s.activeIdx = (s.activeIdx + 1) % s.paths.length;
+        }
+      });
+      countdownSec = 50;
+      document.getElementById('flow-feedback').textContent = 'egress-rotator: atomic nftables swap executed';
+      renderAll();
+    }
+
+    function renderPathsTab() {
+      const grid = document.getElementById('paths-grid');
+      grid.innerHTML = egressPaths.map(p => `
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full rounded bg-surface-container border border-outline p-canvas-pad flex flex-col justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <h3 class="font-title text-title-sm text-on-surface">${p.label}</h3>
+              <span class="rounded bg-surface-container-highest border border-outline px-gutter-xs font-mono text-mono-sm text-cyan uppercase">${p.type}</span>
+            </header>
+            <div class="font-mono text-mono-sm text-on-surface-variant">${p.id} · ${p.port ? 'redsocks :' + p.port : 'direct'}</div>
+            <div class="font-mono text-mono-sm text-on-surface mt-gutter-xs">${p.detail}</div>
+            <div class="flex items-center justify-between mt-gutter-xs">
+              <span class="font-mono text-mono-sm text-on-surface-variant">Exit: ${p.exitIp} (${p.country})</span>
+              <span id="path-health-${p.id}" class="font-mono text-mono-sm ${p.latencyMs > 250 ? 'text-amber' : 'text-emerald'} tabular-nums">${p.healthy ? 'HEALTHY' : 'FAIL'} · ${p.latencyMs}ms</span>
+            </div>
+          </div>
+          <footer class="flex items-center justify-end gap-gutter-sm pt-gutter-sm border-t border-outline">
+            <button type="button" onclick="testPath('${p.id}')" class="rounded bg-surface-container-high text-on-surface border border-outline px-gutter-md py-gutter-xs font-label text-label-lg hover:bg-surface-container-highest">Test Path</button>
+          </footer>
+        </article>
+      `).join('');
+    }
+
+    function testPath(id) {
+      const p = getPath(id);
+      p.latencyMs = Math.max(12, Math.round(p.latencyMs + (Math.random() * 14 - 7)));
+      renderPathsTab();
+      const el = document.getElementById('path-health-' + id);
+      if (el) el.textContent = `VERIFIED · ${p.latencyMs}ms`;
+    }
+
+    function addSamplePath() {
+      const n = egressPaths.length + 1;
+      egressPaths.push({
+        id: `vpn-ch-0${n}`,
+        type: 'vpn',
+        label: `Proton CH-0${n}`,
+        port: 12344 + n,
+        detail: 'wg1 · WireGuard',
+        exitIp: `185.159.157.${20 + n}`,
+        country: 'CH',
+        latencyMs: 49,
+        healthy: true,
+        requests: 0
+      });
+      renderAll();
+    }
+
+    function renderStrategiesTab() {
+      const grid = document.getElementById('strategies-grid');
+      grid.innerHTML = strategies.map(st => `
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full rounded bg-surface-container border border-outline p-canvas-pad flex flex-col gap-gutter-md">
+          <header class="flex items-center justify-between gap-gutter-sm">
+            <h3 class="font-title text-title-sm text-on-surface">${st.name}</h3>
+            <select onchange="changeStrategyMode('${st.id}', this.value)" aria-label="Rotation mode for ${st.name}" class="rounded bg-surface-container-high border border-outline px-gutter-sm py-gutter-xs font-mono text-mono-sm text-on-surface">
+              ${['single', 'round-robin', 'waterfall', 'random', 'timed-rotate'].map(m => `<option value="${m}" ${st.mode === m ? 'selected' : ''}>${m}</option>`).join('')}
+            </select>
+          </header>
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm uppercase text-on-surface-variant">Primary Pool (${st.rotateAfter || 'static'})</span>
+            <div class="flex flex-wrap gap-gutter-xs">
+              ${st.paths.map((pid, idx) => `
+                <span class="inline-flex items-center gap-gutter-xs rounded bg-surface-container-high border ${idx === st.activeIdx ? 'border-primary' : 'border-outline'} px-gutter-sm py-gutter-xs font-mono text-mono-sm text-on-surface">
+                  <span>${idx + 1}. ${pid}</span>
+                </span>
+              `).join('')}
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-outline">
+            <span class="font-label text-label-sm uppercase text-amber">Waterfall Fallback</span>
+            <select onchange="changeStrategyFallback('${st.id}', this.value)" aria-label="Fallback path for ${st.name}" class="rounded bg-surface-container-high border border-outline px-gutter-sm py-gutter-xs font-mono text-mono-sm text-on-surface">
+              <option value="">none</option>
+              ${egressPaths.map(p => `<option value="${p.id}" ${st.fallbackPath === p.id ? 'selected' : ''}>${p.id}</option>`).join('')}
+            </select>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function changeStrategyMode(id, mode) {
+      const st = getStrategy(id);
+      st.mode = mode;
+      renderAll();
+    }
+
+    function changeStrategyFallback(id, fallbackId) {
+      const st = getStrategy(id);
+      st.fallbackPath = fallbackId || null;
+      renderAll();
+    }
+
+    function renderBindingsTab() {
+      const tbody = document.getElementById('bindings-tbody');
+      tbody.innerHTML = services.map(svc => {
+        const strat = getStrategy(svc.strategyId);
+        const activePath = getActivePathForStrategy(strat);
+        return `
+          <tr class="hover:bg-surface-container-high transition-colors duration-state-change">
+            <td class="px-gutter-md py-gutter-sm font-mono text-mono-md text-on-surface">${svc.name}</td>
+            <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm text-on-surface-variant">${svc.uid}</td>
+            <td class="px-gutter-md py-gutter-sm">
+              <select onchange="changeServiceBinding('${svc.id}', this.value)" aria-label="Strategy for ${svc.name}" class="rounded bg-surface-container-high border border-outline px-gutter-sm py-gutter-xs font-body text-body-md text-on-surface">
+                ${strategies.map(st => `<option value="${st.id}" ${st.id === svc.strategyId ? 'selected' : ''}>${st.name} (${st.mode})</option>`).join('')}
+              </select>
+            </td>
+            <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm text-emerald">${activePath.id} ${activePath.port ? '(:' + activePath.port + ')' : ''}</td>
+            <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm text-cyan tabular-nums">${activePath.exitIp}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function changeServiceBinding(svcId, stratId) {
+      const svc = services.find(s => s.id === svcId);
+      if (svc) svc.strategyId = stratId;
+      renderAll();
+    }
+
+    function updateNftPreview() {
+      const rules = services.map(svc => {
+        const st = getStrategy(svc.strategyId);
+        const ap = getActivePathForStrategy(st);
+        if (svc.uid === 'default') {
+          return ap.port
+            ? `# default (*) -> ${ap.id} (${st.name})\ntcp dport != { 12345-12399 } redirect to :${ap.port}`
+            : `# default (*) -> direct passthrough`;
+        }
+        return ap.port
+          ? `# ${svc.name} (uid ${svc.uid}) -> ${ap.id} (${st.name})\nmeta skuid ${svc.uid} tcp dport != { 12345-12399 } redirect to :${ap.port}`
+          : `# ${svc.name} (uid ${svc.uid}) -> direct passthrough`;
+      }).join('\n\n');
+
+      document.getElementById('nft-preview-code').textContent = `chain output {\n${rules.split('\n').map(l => '  ' + l).join('\n')}\n}`;
+      document.getElementById('compose-preview-code').textContent = egressPaths.filter(p => p.port).map(p =>
+        `  redsocks-${p.id}:\n    image: artrekha/redsocks:latest\n    environment:\n      LOCAL_PORT: ${p.port}\n      UPSTREAM: "${p.detail}"`
+      ).join('\n');
+    }
+
+    function toggleDrawer(open) {
+      const el = document.getElementById('nft-drawer-backdrop');
+      if (open) {
+        updateNftPreview();
+        el.classList.remove('hidden');
+      } else {
+        el.classList.add('hidden');
+      }
+    }
+
+    function applyRoutingPolicy() {
+      document.getElementById('flow-feedback').textContent = 'Signed nftables policy committed & reloaded (0 dropped)';
+    }
+
+    function triggerLockdown() {
+      document.getElementById('flow-feedback').textContent = 'LOCKDOWN ARMED: fail-closed nftables drop policy ready';
+    }
+
+    window.addEventListener('resize', () => requestAnimationFrame(drawFlowLines));
+    setInterval(() => {
+      countdownSec = countdownSec > 1 ? countdownSec - 1 : 50;
+      const el = document.getElementById('rotate-countdown');
+      if (el) el.textContent = `00:${String(countdownSec).padStart(2, '0')}`;
+    }, 1000);
+
+    renderAll();
+  </script>
+
+
+</body></html>

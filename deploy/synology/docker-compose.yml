@@ -1,0 +1,149 @@
+# ARTREKHA bootstrap for a Synology NAS (DSM 7.2, Container Manager).
+# Brings up ONLY the console/API and a docker-socket-proxy. The console's first-run wizard then
+# deploys the ARTEX instance and the shared and cell services through OpenTofu against the proxy.
+# Read deploy/synology/README.md. Copy .env.example to .env next to this file and adjust it.
+#
+# Compatibility (Container Manager rewrites some fields): no `deploy:` blocks, no `profiles`,
+# no `configs`, no secrets; every service has a healthcheck and restart: unless-stopped.
+
+services:
+  docker-socket-proxy:
+    image: tecnativa/docker-socket-proxy:0.3.0
+    labels:
+      com.artrekha.managed: "true"
+      com.artrekha.role: "docker-proxy"
+      com.artrekha.zone: "control-plane"
+    environment:
+      # Only what the wizard's docker/compose/OpenTofu runs call. Everything else stays denied.
+      # POST (create/start/build) is needed by compose up and is root-equivalent on the NAS: a caller that may
+      # create containers can bind-mount the host. See README "Threat model". ARTREKHA refuses such specs itself
+      # (server/src/setup/containerGuard.ts) but this proxy does not enforce that.
+      CONTAINERS: "1"
+      IMAGES: "1"
+      NETWORKS: "1"
+      VOLUMES: "1"
+      BUILD: "1"
+      # EXEC is used by exactly these wizard steps (docker compose exec into the project's own containers):
+      # register-cell, artex-bootstrap, wait-lockdown (logs only), pin-key, verify, verify-steering. It cannot be
+      # replaced by another mechanism (they run nft/sha256sum/python/curl inside cell containers). After the
+      # wizard is COMPLETE set ARTREKHA_PROXY_EXEC=0 in .env and docker compose up -d: day-2 plan/apply and
+      # converge do not exec.
+      EXEC: "${ARTREKHA_PROXY_EXEC:-1}"
+      INFO: "1"
+      VERSION: "1"
+      PING: "1"
+      EVENTS: "1"
+      POST: "1"
+      AUTH: "0"
+      COMMIT: "0"
+      CONFIGS: "0"
+      DISTRIBUTION: "0"
+      # BuildKit (default): the ARTEX Dockerfile needs it (FROM --platform=$BUILDPLATFORM). Set ARTREKHA_PROXY_BUILDKIT=0 for the classic builder.
+      GRPC: "${ARTREKHA_PROXY_BUILDKIT:-1}"
+      NODES: "0"
+      PLUGINS: "0"
+      SECRETS: "0"
+      SERVICES: "0"
+      SESSION: "${ARTREKHA_PROXY_BUILDKIT:-1}"
+      SWARM: "0"
+      SYSTEM: "0"
+      TASKS: "0"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    # Internal network only: no published port, and not reachable from the LAN or the Internet.
+    networks:
+      - proxy_net
+    # No read_only here on purpose: the image entrypoint writes /usr/local/etc/haproxy/haproxy.cfg at startup, so a
+    # read-only root filesystem (or a tmpfs over that folder, which hides haproxy.cfg.template) crash-loops the proxy.
+    # cap_drop: ALL, no-new-privileges and the wget healthcheck are verified working on a Linux Docker host.
+    cap_drop:
+      - ALL
+    security_opt:
+      - "no-new-privileges:true"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:2375/_ping || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    mem_limit: 128m
+    restart: unless-stopped
+
+  artrekha:
+    build:
+      context: ../..
+      dockerfile: docker/control-plane.Dockerfile
+      target: console
+    image: ${ARTREKHA_IMAGE:-gitlab.example.lan:5050/example/artrekha}:${ARTREKHA_TAG:-local}
+    labels:
+      com.artrekha.managed: "true"
+      com.artrekha.role: "console"
+      com.artrekha.zone: "control-plane"
+    # Non-root: the NAS user that owns the data folder (ssh in and run `id <user>`).
+    user: "${ARTREKHA_UID:-1026}:${ARTREKHA_GID:-100}"
+    cap_drop:
+      - ALL
+    security_opt:
+      - "no-new-privileges:true"
+    tmpfs:
+      - /tmp
+    mem_limit: 1g
+    ports:
+      - "${ARTREKHA_BIND:-0.0.0.0}:${ARTREKHA_PORT:-8790}:8790"
+    environment:
+      CONTROL_PLANE_PORT: "8790"
+      CONTROL_PLANE_BIND: "0.0.0.0"
+      DEPLOYMENT_TARGET: docker
+      ARTREKHA_AUTH_MODE: accounts
+      # The engine is reached through the proxy only; no docker.sock in this container.
+      DOCKER_HOST: tcp://docker-socket-proxy:2375
+      # Builder: BuildKit through the proxy (GRPC + SESSION above) via docker-cli-buildx. 0 = classic builder
+      # (then the ARTEX image cannot build: its Dockerfile uses BuildKit-only build args).
+      DOCKER_BUILDKIT: "${ARTREKHA_PROXY_BUILDKIT:-1}"
+      COMPOSE_DOCKER_CLI_BUILD: "${ARTREKHA_PROXY_BUILDKIT:-1}"
+      COMPOSE_BAKE: "false"
+      # Filesystem: the ARTEX layout. Inside the container everything is under /app (the image sets
+      # DATA_DIR=/app/data, ARTREKHA_KEYS_DIR=/app/keys, ARTREKHA_ARTEX_SRC=/app/artex-src); on the host the
+      # three folders are siblings under ARTREKHA_HOME, like ARTEX's ./data, ./keys and ./skills. The NAS
+      # Docker engine resolves the fleet's bind mounts on the NAS, so the console is told the host folders and
+      # translates container paths to them (server/src/setup/hostPaths.ts).
+      ARTREKHA_HOST_DATA_ROOT: ${ARTREKHA_DATA_ROOT:-${ARTREKHA_HOME:-/volume1/docker/artrekha}/data}
+      ARTREKHA_HOST_KEYS_DIR: ${ARTREKHA_KEYS_ROOT:-${ARTREKHA_HOME:-/volume1/docker/artrekha}/keys}
+      ARTREKHA_HOST_ARTEX_SRC: ${ARTREKHA_ARTEX_SRC:-${ARTREKHA_HOME:-/volume1/docker/artrekha}/artex-src}
+      # HTTPS is ON BY DEFAULT: the image entrypoint (ensure-tls.sh) generates a self-signed cert at
+      # /app/data/tls/console.{crt,key} on first start and the console serves HTTPS (cookies are Secure).
+      # See README section 3a. Three knobs (all optional):
+      #   ARTREKHA_TLS_DISABLE: "1"                                  # serve plain HTTP (e.g. behind a TLS-terminating reverse proxy)
+      #   ARTREKHA_TLS_CN: artrekha.example.lan                      # CN for the generated cert (default: artrekha-console)
+      #   ARTREKHA_TLS_SAN: "DNS:artrekha.example.lan,IP:192.0.2.10" # extra SANs (added to DNS:localhost,IP:127.0.0.1)
+      # To use your own cert instead of the generated one, set both of these and mount the /certs volume below:
+      # ARTREKHA_TLS_CERT: /certs/fullchain.pem
+      # ARTREKHA_TLS_KEY: /certs/privkey.pem
+      ENGAGEMENT_TTL_MINUTES: ${ENGAGEMENT_TTL_MINUTES:-240}
+    volumes:
+      # ARTREKHA_HOME/data, /keys and /artex-src (ARTREKHA_DATA_ROOT, ARTREKHA_KEYS_ROOT and ARTREKHA_ARTEX_SRC
+      # override one folder each; earlier .env files that set them keep working).
+      - ${ARTREKHA_DATA_ROOT:-${ARTREKHA_HOME:-/volume1/docker/artrekha}/data}:/app/data
+      - ${ARTREKHA_KEYS_ROOT:-${ARTREKHA_HOME:-/volume1/docker/artrekha}/keys}:/app/keys
+      - ${ARTREKHA_ARTEX_SRC:-${ARTREKHA_HOME:-/volume1/docker/artrekha}/artex-src}:/app/artex-src:ro
+      # - ${ARTREKHA_CERTS_DIR:-/volume1/docker/artrekha/certs}:/certs:ro   # native HTTPS, see README section 3a
+    networks:
+      - proxy_net      # the only route to the docker-socket-proxy
+      - control_net    # published port and outbound access (git remote, provider downloads)
+    depends_on:
+      docker-socket-proxy:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8790/api/health || wget -q --no-check-certificate -O /dev/null https://127.0.0.1:8790/api/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+    restart: unless-stopped
+
+networks:
+  proxy_net:
+    driver: bridge
+    internal: true
+  control_net:
+    driver: bridge

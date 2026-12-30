@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: artrekha-sandbox-workload
+  namespace: {{ include "artrekha.namespace" . }}
+  labels:
+    {{- include "artrekha.labels" . | nindent 4 }}
+    app.kubernetes.io/component: sandbox-workload
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/part-of: artrekha
+      app.kubernetes.io/component: sandbox-workload
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/part-of: artrekha
+        app.kubernetes.io/component: sandbox-workload
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 100
+        runAsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: sandbox-workload
+          image: {{ .Values.image.sandboxWorkload }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - name: RESEARCH_BROKER_URL
+              value: "http://artrekha-research-broker.{{ include "artrekha.namespace" . }}.svc.cluster.local:8791"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}

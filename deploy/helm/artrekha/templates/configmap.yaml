@@ -1,0 +1,49 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: artrekha-scope-config
+  namespace: {{ include "artrekha.namespace" . }}
+  labels:
+    {{- include "artrekha.labels" . | nindent 4 }}
+data:
+  scope.yaml: |
+    engagement_id: artrekha-lab-2026-q4
+    engagement_name: Artrekha Contained Architecture Baseline
+    owner: security-architecture
+    signed_by: Lead Security Architect
+    deployment_target: kubernetes
+    engagement_ttl_minutes: {{ .Values.engagementTtlMinutes }}
+    l2:
+      enforce_l2: false
+      vlan_id: 250
+      allowed_src_macs: []
+    l3:
+      allowed_cidrs:
+        - "198.51.100.0/24"
+        - "203.0.113.0/25"
+      excluded_cidrs:
+        - "198.51.100.250/32"
+      cdn_quarantine_asns:
+        - "AS13335"
+        - "AS16509"
+        - "AS20940"
+    l4:
+      allowed_ports:
+        - proto: tcp
+          port: 443
+        - proto: tcp
+          port: 8443
+        - proto: tcp
+          port: 80
+    allowed_domains:
+      - "acme-lab.example"
+      - "*.acme-lab.example"
+    excluded_domains:
+      - "hr-payroll.acme-lab.example"
+      - "*.thirdparty-saas.example"
+    gates:
+      min_sources: 2
+      max_stale_days: 90
+      max_manifest_tokens: 4000
+      require_human_signoff: true
+      quarantine_shared_cdn: true

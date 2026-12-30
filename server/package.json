@@ -1,0 +1,23 @@
+{
+  "name": "artrekha-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc && node -e \"const fs=require('fs');fs.mkdirSync('dist/demo',{recursive:true});fs.copyFileSync('src/demo/sample-spiderfoot.json','dist/demo/sample-spiderfoot.json')\"",
+    "test": "node --test --import tsx test/*.test.ts",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "js-yaml": "^4.1.0"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

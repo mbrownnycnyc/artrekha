@@ -1,0 +1,99 @@
+# One chart, two release kinds (the setup wizard / Terraform installs both):
+#   component: shared  -> namespace artrekha-shared (once per cluster)
+#   component: cell    -> namespace artex-<cellId>  (once per engagement)
+component: shared
+
+sharedNamespace: artrekha-shared
+
+images:
+  controlPlane: ""
+  egressGateway: ""
+  scopedDns: ""
+  spiderfoot: ""
+  artex: ""
+  litellm: ghcr.io/berriai/litellm:main-stable
+  tyk: tykio/tyk-gateway:v5.8.1
+  postgres: postgres:16-alpine
+  redis: redis:7-alpine
+  redsocks: ncarlier/redsocks:latest
+  node: node:20-alpine
+imagePullSecrets: []
+storageClass: ""
+
+# Fixed ClusterIPs the cell pod reaches by IP (its DNS has no upstream; its firewall is IP-based).
+# Must lie inside the cluster's service CIDR. The wizard derives them from the CIDR you enter.
+fixedIps:
+  litellm: ""
+  tyk: ""
+
+shared:
+  # ARTEX steering guardrail in LiteLLM: off | audit | enforce
+  steerMode: enforce
+  # cell-01=http://<cell control plane>:8790|<submitter token>,...
+  steerEventSinks: ""
+  litellmMasterKey: ""
+  litellmDbPassword: ""
+  tykGwSecret: ""
+  tykRedisPassword: ""
+  # LiteLLM upstream (Anthropic, OpenAI or OpenAI-compatible). Models are LiteLLM model strings,
+  # e.g. anthropic/claude-sonnet-5-5 or openai/gpt-5; planner and fast default to the worker model.
+  llmApiBase: ""
+  llmApiKey: ""
+  llmWorkerModel: ""
+  llmPlannerModel: ""
+  llmFastModel: ""
+  # bundled: run SpiderFoot here. external: cells use cell.spiderfootUrl (an existing server).
+  spiderfootMode: bundled
+  spiderfootUser: ""
+  spiderfootPassword: ""
+  # Optional private model behind the artex-private alias.
+  privateLlmModel: ""
+  privateLlmBaseUrl: ""
+  privateLlmApiKey: ""
+  researchAllowDomains: "services.nvd.nist.gov,nvd.nist.gov,cve.org,www.cve.org,github.com,raw.githubusercontent.com,owasp.org,cheatsheetseries.owasp.org"
+  # Every cell's MCP route through Tyk: [{ id: cell-01, shimToken: ... }]
+  cells: []
+
+cell:
+  id: ""
+  dbIp: ""
+  operator: ""
+  approver: ""
+  ttlMinutes: 240
+  llmModel: artex-worker
+  # Existing SpiderFoot server (empty = the bundled one in the shared namespace).
+  spiderfootUrl: ""
+  pinnedPubkeySha256: ""
+  artexDbPassword: ""
+  artexSecretKey: ""
+  artexAdminPassword: ""
+  cellLitellmKey: ""
+  shimCellToken: ""
+  submitterToken: ""
+  operatorToken: ""
+  approverToken: ""
+  viewerToken: ""
+  # Declared egress IP (recorded for the OPSEC check; enforce it with the CNI's egress gateway).
+  egressIp: ""
+  # OPSEC T9/T10: attribution hiding and defender evasion at the ARTREKHA level.
+  egressMode: direct
+  redirectorHost: ""
+  uaPolicy: default
+  customUa: ""
+  jitterEnabled: false
+  jitterMinMs: 0
+  jitterMaxMs: 0
+  # Process sandbox hardening (Zero Trust G6): optional RuntimeClass (e.g. gvisor) and read-only rootfs.
+  sandboxRuntimeClass: ""
+  readOnlyRootfs: false
+  # Egress router overlay: per-service redsocks sidecars + cgroup v2 classid routing.
+  egressRouter:
+    enabled: false
+    cgroupsEnabled: false
+    rotatorEnabled: false
+    # List of redsocks sidecars: [{ id, proxyServer, proxyPort, proxyType, localPort }]
+    paths: []
+  storage:
+    artexData: 20Gi
+    artexDb: 10Gi
+    controlPlane: 1Gi

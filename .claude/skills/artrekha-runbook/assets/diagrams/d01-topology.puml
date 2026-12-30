@@ -1,0 +1,43 @@
+@startuml d01-topology
+!pragma layout smetana
+!include obsidian.iuml
+' Template: replace every {{...}}; add or remove components to match the real topology.
+' Colours: ARTREKHA/ARTEX #2a1418;line:DC2626, ANTEX #16294a;line:3B82F6,
+' model/upstream #10261a;line:10B981, firewall/proxy #2a2110;line:F59E0B.
+
+title ARTREKHA first deployment - {{HOST}}
+
+node "Workstation\n{{WORKSTATION}}" as ws
+
+package "{{HOST}} {{HOST_ADDR}} (Docker)" {
+  package "Console" #1a0f12;line:DC2626 {
+    component "artrekha console\n{{CONSOLE}}" as con #2a1418;line:DC2626
+    component "docker-socket-proxy\n(internal only)" as proxy #2a2110;line:F59E0B
+    component "{{SECRETS_AGENT}}" as vault
+  }
+  package "Shared stack" #1a0f12;line:DC2626 {
+    component "LiteLLM\n(per-cell keys)" as llm #2a1418;line:DC2626
+    component "Tyk (MCP)" as tyk
+    component "SpiderFoot ({{SPIDERFOOT}})" as sf
+  }
+  package "Cell {{CELL_ID}} - {{CELL_NETWORK}}" #1a0f12;line:DC2626 {
+    component "cell-gateway {{GATEWAY_ADDR}}\nsigned nftables" as gw #2a1418;line:DC2626
+    component "ARTEX {{ARTEX_UI}}" as artex #2a1418;line:DC2626
+    component "cell console {{CELL_CONSOLE}}" as cc #2a1418;line:DC2626
+  }
+}
+
+component "Model upstream\n{{UPSTREAM}}" as up #10261a;line:10B981
+component "{{FIREWALL}}" as fw #2a2110;line:F59E0B
+component "First-scope targets\n{{TARGETS}}" as tgt #16294a;line:3B82F6
+
+ws -down-> con : wizard
+ws -down-> cc : operator / approver
+con -down-> proxy : plan / apply
+artex -left-> llm : model calls
+llm -down-> up : {{UPSTREAM_KEY}}
+artex -right-> gw : all traffic
+gw -down-> fw : only signed targets
+fw -down-> tgt
+vault ..> llm : key file
+@enduml

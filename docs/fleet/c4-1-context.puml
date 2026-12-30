@@ -1,0 +1,32 @@
+@startuml c4-1-context
+!include <C4/C4_Context>
+
+title ARTEX Fleet - System Context (C4 L1)
+LAYOUT_WITH_LEGEND()
+
+Person(operator, "Operator", "Runs OSINT, reviews candidates, edits the scope draft, starts ARTEX tasks")
+Person(approver, "Approver", "Signs the scope policy (Gate 3). Must differ from the last scope modifier")
+Person(client, "Client / RoE owner", "Authorizes scope in writing; confirms ownership of discovered assets")
+
+System_Boundary(fleet, "ARTEX Fleet (Artrekha)") {
+  System(console, "Fleet Console", "Read-only aggregate view of every cell")
+  System(cells, "ARTEX Cells (1 per engagement)", "Control plane + ARTEX + cell gateway. ARTEX plans AND executes tools; scope is enforced beneath it")
+  System(shared, "Shared Services", "LiteLLM (models), Tyk (MCP), Argus (research), SpiderFoot (passive OSINT)")
+}
+
+System_Ext(targets, "Authorized Targets", "Only the signed (ip, proto, port) tuples")
+System_Ext(osint_sources, "Public OSINT Sources", "CT logs, passive DNS, WHOIS, search APIs (SpiderFoot modules)")
+System_Ext(reference, "Reference Sites", "NVD, CVE.org, vendor docs, OWASP (Argus allowlist)")
+System_Ext(llm_providers, "LLM Providers / Self-hosted vLLM", "Anthropic API, RunPod vLLM")
+
+Rel(client, operator, "Rules of engagement, ownership confirmations")
+Rel(operator, cells, "Ingest OSINT, review queue, start tasks", "HTTPS (loopback/tunnel)")
+Rel(approver, cells, "Gate-3 sign-off (Ed25519)", "HTTPS")
+Rel(operator, console, "Fleet status")
+Rel(console, cells, "Polls /api/fleet/cell", "viewer token")
+Rel(cells, shared, "LLM calls, MCP tool calls, candidates")
+Rel(cells, targets, "Enumeration and testing", "signed nftables only")
+Rel(shared, osint_sources, "Passive collection", "SpiderFoot")
+Rel(shared, reference, "Read-only HTTPS GET", "Argus")
+Rel(shared, llm_providers, "Model inference", "LiteLLM")
+@enduml

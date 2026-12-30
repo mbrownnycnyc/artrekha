@@ -1,0 +1,13 @@
+# Optional gVisor (runsc) + read-only rootfs hardening overlay for the ARTEX container (Zero Trust G6).
+# Usage: docker compose -f compose.cell.yml -f compose.gvisor.yml up -d
+services:
+  artex:
+    runtime: runsc
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=256m
+      - /var/tmp:rw,noexec,nosuid,size=64m
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - ALL

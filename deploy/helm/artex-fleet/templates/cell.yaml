@@ -1,0 +1,451 @@
+{{- if eq .Values.component "cell" }}
+{{- $c := .Values.cell }}
+{{- $egressOn := and $c.egressRouter $c.egressRouter.enabled }}
+{{- include "fleet.required" (dict "name" "cell.id" "value" $c.id) }}
+{{- include "fleet.required" (dict "name" "cell.dbIp" "value" $c.dbIp) }}
+{{- include "fleet.required" (dict "name" "fixedIps.litellm" "value" .Values.fixedIps.litellm) }}
+{{- include "fleet.required" (dict "name" "fixedIps.tyk" "value" .Values.fixedIps.tyk) }}
+{{- $sharedSvc := printf "%s.svc.cluster.local" .Values.sharedNamespace }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: cell-secrets
+  labels:
+    {{- include "fleet.labels" . | nindent 4 }}
+type: Opaque
+stringData:
+  ARTEX_PG_PASSWORD: {{ required "cell.artexDbPassword" $c.artexDbPassword | quote }}
+  ARTEX_SECRET_KEY: {{ required "cell.artexSecretKey" $c.artexSecretKey | quote }}
+  OPENAI_API_KEY: {{ required "cell.cellLitellmKey" $c.cellLitellmKey | quote }}
+  ARTEX_ENFORCER_PASSWORD: {{ required "cell.artexAdminPassword" $c.artexAdminPassword | quote }}
+  ARTREKHA_AUTH_TOKENS: {{ printf "%s:submitter:osint-shim,%s:operator:%s,%s:approver:%s,%s:viewer:fleet-viewer" $c.submitterToken $c.operatorToken $c.operator $c.approverToken $c.approver $c.viewerToken | quote }}
+  OSINT_SHIM_CELL_TOKENS: {{ printf "%s:%s" $c.id $c.shimCellToken | quote }}
+  OSINT_SHIM_SUBMITTER_TOKEN: {{ required "cell.submitterToken" $c.submitterToken | quote }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cell-base-nft
+  labels:
+    {{- include "fleet.labels" . | nindent 4 }}
+data:
+  base-cell.nft: {{ .Files.Get "files/base-cell-k8s.nft" | quote }}
+---
+{{ include "fleet.pvc" (dict "root" . "name" "artex-db" "size" $c.storage.artexDb) }}
+---
+{{ include "fleet.pvc" (dict "root" . "name" "artex-data" "size" $c.storage.artexData) }}
+---
+{{ include "fleet.pvc" (dict "root" . "name" "artex-keys" "size" "64Mi") }}
+---
+{{ include "fleet.pvc" (dict "root" . "name" "control-plane" "size" $c.storage.controlPlane) }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: artex-db
+  labels:
+    {{- include "fleet.labels" . | nindent 4 }}
+    app: artex-db
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: artex-db } }
+  template:
+    metadata:
+      labels: { app: artex-db, app.kubernetes.io/part-of: artrekha }
+    spec:
+      {{- include "fleet.pullSecrets" . | nindent 6 }}
+      containers:
+        - name: postgres
+          image: {{ .Values.images.postgres }}
+          env:
+            - { name: POSTGRES_USER, value: artex }
+            - { name: POSTGRES_DB, value: artex }
+            - { name: PGDATA, value: /var/lib/postgresql/data/pgdata }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: cell-secrets, key: ARTEX_PG_PASSWORD } }
+          readinessProbe:
+            exec: { command: ["pg_isready", "-U", "artex", "-d", "artex"] }
+            periodSeconds: 5
+          volumeMounts: [{ name: data, mountPath: /var/lib/postgresql/data }]
+      volumes: [{ name: data, persistentVolumeClaim: { claimName: artex-db } }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: artex-db
+  labels:
+    {{- include "fleet.labels" . | nindent 4 }}
+spec:
+  # Fixed: ARTEX (inside the cell pod) reaches its database by IP only.
+  clusterIP: {{ $c.dbIp }}
+  selector: { app: artex-db }
+  ports: [{ port: 5432, targetPort: 5432 }]
+---
+# The cell pod. Containers in a pod share one network namespace, which is exactly the Docker
+# cell's network_mode: service:cell-gateway. The gateway and DNS run as native sidecars
+# (init containers with restartPolicy Always): ARTEX starts only after the gateway's startup
+# probe sees the fail-closed baseline loaded.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cell
+  labels:
+    {{- include "fleet.labels" . | nindent 4 }}
+    app: cell
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: cell } }
+  template:
+    metadata:
+      labels: { app: cell, app.kubernetes.io/part-of: artrekha, app.kubernetes.io/component: artex-cell }
+      annotations:
+        checksum/pin: {{ $c.pinnedPubkeySha256 | sha256sum }}
+    spec:
+      {{- include "fleet.pullSecrets" . | nindent 6 }}
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      {{- if $c.sandboxRuntimeClass }}
+      runtimeClassName: {{ $c.sandboxRuntimeClass | quote }}
+      {{- end }}
+      # No cluster DNS: dnsmasq on 127.0.0.1 answers only signed names.
+      dnsPolicy: None
+      dnsConfig:
+        nameservers: ["127.0.0.1"]
+      initContainers:
+        - name: cell-gateway
+          image: {{ required "images.egressGateway" .Values.images.egressGateway }}
+          restartPolicy: Always
+          env:
+            - { name: BASE_NFT, value: /etc/artrekha/base/base-cell.nft }
+            - { name: POLICY_DIR, value: /etc/artrekha/policy }
+            - { name: KEYS_DIR, value: /tmp/no-keys }
+            - { name: STATUS_HTTP_PORT, value: "8799" }
+            - { name: PINNED_PUBKEY_SHA256, value: {{ $c.pinnedPubkeySha256 | quote }} }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"], add: ["NET_ADMIN"] }
+          startupProbe:
+            exec: { command: ["test", "-s", "/var/run/artrekha/gateway-status.json"] }
+            periodSeconds: 2
+            failureThreshold: 60
+          volumeMounts:
+            - { name: base-nft, mountPath: /etc/artrekha/base, readOnly: true }
+            - { name: policy, mountPath: /etc/artrekha/policy, readOnly: true }
+            - { name: gateway-status, mountPath: /var/run/artrekha }
+            {{- if $egressOn }}
+            - { name: egress-cgroups, mountPath: /etc/artrekha/egress, readOnly: true }
+            {{- end }}
+        - name: cell-dns
+          image: {{ required "images.scopedDns" .Values.images.scopedDns }}
+          restartPolicy: Always
+          env:
+            - { name: DNS_LISTEN_ADDRESS, value: 127.0.0.1 }
+            - { name: POLICY_DIR, value: /etc/artrekha/policy }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"], add: ["NET_BIND_SERVICE", "SETUID", "SETGID"] }
+          volumeMounts:
+            - { name: policy, mountPath: /etc/artrekha/policy, readOnly: true }
+      containers:
+        - name: artex
+          image: {{ required "images.artex" .Values.images.artex }}
+          env:
+            - { name: ARTEX_PG_HOST, value: {{ $c.dbIp | quote }} }
+            - { name: ARTEX_PG_PORT, value: "5432" }
+            - { name: ARTEX_PG_USER, value: artex }
+            - { name: ARTEX_PG_DBNAME, value: artex }
+            - { name: ARTEX_PG_SSLMODE, value: disable }
+            - name: ARTEX_PG_PASSWORD
+              valueFrom: { secretKeyRef: { name: cell-secrets, key: ARTEX_PG_PASSWORD } }
+            - { name: ARTEX_LLM_PROVIDER, value: openai }
+            - { name: ARTEX_LLM_BASE_URL, value: {{ printf "http://%s:4000/v1" .Values.fixedIps.litellm | quote }} }
+            - { name: ARTEX_LLM_MODEL, value: {{ $c.llmModel | quote }} }
+            - name: OPENAI_API_KEY
+              valueFrom: { secretKeyRef: { name: cell-secrets, key: OPENAI_API_KEY } }
+            - name: ARTEX_SECRET_KEY
+              valueFrom: { secretKeyRef: { name: cell-secrets, key: ARTEX_SECRET_KEY } }
+            - { name: ARTEX_JWT_KEY_DIR, value: /app/keys }
+            - { name: ARTEX_NOISE_PROFILE, value: quiet }
+            - { name: ARTEX_UPDATE_CHECK, value: "" }
+            {{- if and $egressOn $c.egressRouter.cgroupsEnabled }}
+            - { name: ARTREKHA_EGRESS_CGROUPS, value: "1" }
+            {{- end }}
+          ports: [{ name: http, containerPort: 8787 }]
+          securityContext:
+            {{- if $c.readOnlyRootfs }}
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            {{- end }}
+            # NET_RAW dropped: connect scans only, nothing crafts packets around the policy.
+            capabilities: { drop: ["NET_RAW", "NET_ADMIN", "MKNOD", "AUDIT_WRITE", "SETFCAP"] }
+          volumeMounts:
+            - { name: artex-data, mountPath: /app/data }
+            - { name: artex-keys, mountPath: /app/keys }
+            {{- if and $egressOn $c.egressRouter.cgroupsEnabled }}
+            - { name: host-cgroup, mountPath: /sys/fs/cgroup }
+            {{- end }}
+        {{- if $egressOn }}
+        {{- range $c.egressRouter.paths }}
+        - name: egress-{{ .id }}
+          image: {{ $.Values.images.redsocks | default "ncarlier/redsocks:latest" }}
+          env:
+            - { name: PROXY_SERVER, value: {{ .proxyServer | quote }} }
+            - { name: PROXY_PORT, value: {{ .proxyPort | quote }} }
+            - { name: PROXY_TYPE, value: {{ .proxyType | default "socks5" | quote }} }
+            - { name: LOCAL_PORT, value: {{ .localPort | quote }} }
+          resources: { limits: { memory: 64Mi, cpu: 250m } }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+        {{- end }}
+        {{- if $c.egressRouter.rotatorEnabled }}
+        - name: egress-rotator
+          image: {{ $.Values.images.node | default "node:20-alpine" }}
+          command: ["node", "/etc/artrekha/egress/rotator.mjs"]
+          env:
+            - { name: EGRESS_STATE_FILE, value: /etc/artrekha/egress/state.json }
+            - { name: ROTATE_INTERVAL_SEC, value: "5" }
+          resources: { limits: { memory: 64Mi, cpu: 250m } }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"], add: ["NET_ADMIN"] }
+          volumeMounts:
+            - { name: egress-cgroups, mountPath: /etc/artrekha/egress, readOnly: true }
+        {{- end }}
+        {{- end }}
+      volumes:
+        - { name: base-nft, configMap: { name: cell-base-nft } }
+        # Published by the control plane (signed). Absent until the first publish: fail-closed.
+        - { name: policy, configMap: { name: cell-policy, optional: true } }
+        - { name: gateway-status, emptyDir: { medium: Memory, sizeLimit: 1Mi } }
+        - { name: artex-data, persistentVolumeClaim: { claimName: artex-data } }
+        - { name: artex-keys, persistentVolumeClaim: { claimName: artex-keys } }
+        {{- if $egressOn }}
+        - { name: egress-cgroups, configMap: { name: cell-egress-cgroups } }
+        {{- if $c.egressRouter.cgroupsEnabled }}
+        - { name: host-cgroup, hostPath: { path: /sys/fs/cgroup, type: Directory } }
+        {{- end }}
+        {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: artex
+  labels:
+    {{- include "fleet.labels" . | nindent 4 }}
+spec:
+  selector: { app: cell }
+  ports: [{ name: http, port: 8787, targetPort: 8787 }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cell-gateway-status
+  labels:
+    {{- include "fleet.labels" . | nindent 4 }}
+spec:
+  selector: { app: cell }
+  ports: [{ name: status, port: 8799, targetPort: 8799 }]
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: control-plane
+  labels:
+    {{- include "fleet.labels" . | nindent 4 }}
+---
+# The control plane may publish the signed bundle and read pods/policies in ITS namespace only.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: control-plane
+  labels:
+    {{- include "fleet.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "create", "update"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["networkpolicies"]
+    verbs: ["get", "list", "create", "update"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: control-plane
+  labels:
+    {{- include "fleet.labels" . | nindent 4 }}
+subjects: [{ kind: ServiceAccount, name: control-plane }]
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: control-plane }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: control-plane
+  labels:
+    {{- include "fleet.labels" . | nindent 4 }}
+    app: control-plane
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: control-plane } }
+  template:
+    metadata:
+      labels: { app: control-plane, app.kubernetes.io/part-of: artrekha }
+    spec:
+      {{- include "fleet.pullSecrets" . | nindent 6 }}
+      serviceAccountName: control-plane
+      securityContext: { fsGroup: 1000, runAsUser: 1000, runAsNonRoot: true }
+      containers:
+        - name: control-plane
+          image: {{ required "images.controlPlane" .Values.images.controlPlane }}
+          env:
+            - { name: CELL_ID, value: {{ $c.id | quote }} }
+            - { name: ARTREKHA_SETUP_WIZARD, value: "off" }
+            - { name: CONTROL_PLANE_PORT, value: "8790" }
+            - { name: CONTROL_PLANE_BIND, value: 0.0.0.0 }
+            - { name: DEPLOYMENT_TARGET, value: kubernetes }
+            - name: K8S_NAMESPACE
+              valueFrom: { fieldRef: { fieldPath: metadata.namespace } }
+            - { name: ARTREKHA_AUTH_MODE, value: token }
+            - { name: ARTREKHA_ALLOW_UNAUTH_NONLOOPBACK, value: "false" }
+            - name: ARTREKHA_AUTH_TOKENS
+              valueFrom: { secretKeyRef: { name: cell-secrets, key: ARTREKHA_AUTH_TOKENS } }
+            - { name: ARTREKHA_KEYS_DIR, value: /app/data/keys }
+            - { name: POLICY_OUTPUT_DIR, value: /app/data/policy }
+            - { name: POLICY_CONFIGMAP, value: cell-policy }
+            - { name: GATEWAY_STATUS_URL, value: "http://cell-gateway-status:8799/gateway-status.json" }
+            - { name: DATA_DIR, value: /app/data }
+            - { name: SCOPE_POLICY_FILE, value: /app/data/scope.yaml }
+            - { name: ENGAGEMENT_TTL_MINUTES, value: {{ $c.ttlMinutes | quote }} }
+            - { name: POLICY_HOOK_MODE, value: cell }
+            - { name: CELL_INFRA_ENDPOINTS, value: {{ printf "%s:tcp:5432:artex-db,%s:tcp:4000:litellm,%s:tcp:8080:tyk-mcp" $c.dbIp .Values.fixedIps.litellm .Values.fixedIps.tyk | quote }} }
+            # INPUT to the cell pod: ARTEX API (enforcer) and gateway status. Sources are narrowed
+            # by the NetworkPolicy below; port-forward arrives on loopback.
+            - { name: CELL_MGMT_CIDR, value: 0.0.0.0/0 }
+            - { name: CELL_MGMT_PORTS, value: "8787,8799" }
+            - { name: ARTEX_ENFORCER_URL, value: "http://artex:8787" }
+            - { name: ARTEX_ENFORCER_USER, value: ARTEX }
+            - name: ARTEX_ENFORCER_PASSWORD
+              valueFrom: { secretKeyRef: { name: cell-secrets, key: ARTEX_ENFORCER_PASSWORD } }
+            - { name: ARTEX_ENFORCER_UNKNOWN_TARGET, value: deny }
+            - { name: ARTEX_ENFORCER_REMOVE_DRIFT, value: "false" }
+            # OPSEC review: leakage checks and LLM-drafted compensating controls.
+            - { name: OPSEC_LLM_URL, value: {{ printf "http://litellm.%s:4000" $sharedSvc | quote }} }
+            - name: OPSEC_LLM_KEY
+              valueFrom: { secretKeyRef: { name: cell-secrets, key: OPENAI_API_KEY } }
+            - { name: OPSEC_LLM_MODEL, value: artex-fast }
+            - { name: CELL_MODEL_ALIAS, value: {{ $c.llmModel | quote }} }
+            - { name: OPSEC_BROKER_URL, value: {{ printf "http://research-broker.%s:8791" $sharedSvc | quote }} }
+            - { name: CELL_EGRESS_IP, value: {{ $c.egressIp | default "" | quote }} }
+            - { name: CELL_EGRESS_MODE, value: {{ $c.egressMode | default "direct" | quote }} }
+            - { name: CELL_REDIRECTOR_HOST, value: {{ $c.redirectorHost | default "" | quote }} }
+            - { name: CELL_UA_POLICY, value: {{ $c.uaPolicy | default "default" | quote }} }
+            - { name: CELL_CUSTOM_UA, value: {{ $c.customUa | default "" | quote }} }
+            - { name: CELL_JITTER_ENABLED, value: {{ $c.jitterEnabled | default false | quote }} }
+            - { name: CELL_JITTER_MIN_MS, value: {{ $c.jitterMinMs | default 0 | quote }} }
+            - { name: CELL_JITTER_MAX_MS, value: {{ $c.jitterMaxMs | default 0 | quote }} }
+            - { name: SPIDERFOOT_MODE, value: external }
+            # The bundled shared SpiderFoot, or the existing server's URL set in the setup wizard.
+            - { name: SPIDERFOOT_URL, value: {{ $c.spiderfootUrl | default (printf "http://spiderfoot.%s:5001" $sharedSvc) | quote }} }
+            - { name: SPIDERFOOT_ALLOW_ACTIVE, value: "false" }
+          ports: [{ name: http, containerPort: 8790 }]
+          securityContext: {{- include "fleet.hardened" . | nindent 12 }}
+          volumeMounts: [{ name: data, mountPath: /app/data }]
+      volumes: [{ name: data, persistentVolumeClaim: { claimName: control-plane } }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: control-plane
+  labels:
+    {{- include "fleet.labels" . | nindent 4 }}
+spec:
+  selector: { app: control-plane }
+  ports: [{ name: http, port: 8790, targetPort: 8790 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: osint-shim
+  labels:
+    {{- include "fleet.labels" . | nindent 4 }}
+    app: osint-shim
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: osint-shim } }
+  template:
+    metadata:
+      labels: { app: osint-shim, app.kubernetes.io/part-of: artrekha }
+    spec:
+      {{- include "fleet.pullSecrets" . | nindent 6 }}
+      automountServiceAccountToken: false
+      containers:
+        - name: osint-shim
+          image: {{ .Values.images.controlPlane }}
+          command: ["node", "server/dist/osintShimMain.js"]
+          env:
+            - { name: ARTREKHA_SETUP_WIZARD, value: "off" }
+            - { name: OSINT_SHIM_PORT, value: "8792" }
+            - { name: OSINT_SHIM_CONTROL_PLANE_URL, value: "http://control-plane:8790" }
+            - { name: OSINT_SHIM_BROKER_URL, value: {{ printf "http://research-broker.%s:8791" $sharedSvc | quote }} }
+            - name: OSINT_SHIM_CELL_TOKENS
+              valueFrom: { secretKeyRef: { name: cell-secrets, key: OSINT_SHIM_CELL_TOKENS } }
+            - name: OSINT_SHIM_SUBMITTER_TOKEN
+              valueFrom: { secretKeyRef: { name: cell-secrets, key: OSINT_SHIM_SUBMITTER_TOKEN } }
+          ports: [{ containerPort: 8792 }]
+          resources: { limits: { memory: 128Mi, cpu: 250m } }
+          securityContext:
+            {{- include "fleet.hardened" . | nindent 12 }}
+            readOnlyRootFilesystem: true
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: { sizeLimit: 16Mi } }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: osint-shim
+  labels:
+    {{- include "fleet.labels" . | nindent 4 }}
+spec:
+  selector: { app: osint-shim }
+  ports: [{ port: 8792, targetPort: 8792 }]
+---
+# Second layer (needs a NetworkPolicy-capable CNI). The cell pod's nftables is authoritative.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: cell-ingress
+  labels:
+    {{- include "fleet.labels" . | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress"]
+  ingress:
+    # ARTEX API and gateway status: from this cell's control plane only.
+    - from: [{ podSelector: { matchLabels: { app: control-plane } } }]
+      ports: [{ port: 8787 }, { port: 8799 }]
+    # Control plane: from its own shim (candidate submissions).
+    - from: [{ podSelector: { matchLabels: { app: osint-shim } } }]
+      ports: [{ port: 8790 }]
+    # Control plane: steering events from the shared LiteLLM guardrail (artex_steer.py).
+    - from:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: {{ .Values.sharedNamespace }} } }
+          podSelector: { matchLabels: { app: litellm } }
+      ports: [{ port: 8790 }]
+    # Shim: from Tyk only.
+    - from:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: {{ .Values.sharedNamespace }} } }
+          podSelector: { matchLabels: { app: tyk-gateway } }
+      ports: [{ port: 8792 }]
+    # ARTEX database: from the cell pod only.
+    - from: [{ podSelector: { matchLabels: { app: cell } } }]
+      ports: [{ port: 5432 }]
+{{- end }}

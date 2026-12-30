@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ARTEX Fleet - Assessment Runbook</title>
+<style>
+  @page { size: Letter; margin: 16mm 15mm 16mm 15mm; }
+  :root {
+    --ink: #14181f; --muted: #5b6472; --line: #d9dee6; --soft: #f3f5f8;
+    --accent: #0f6e5c; --amber: #9a5b00; --red: #a12727; --blue: #1f4f8f;
+  }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: var(--ink); font-size: 10.2pt; line-height: 1.45; margin: 0; background: #fff; }
+  h1 { font-size: 22pt; margin: 0 0 4px; letter-spacing: -0.3px; }
+  h2 { font-size: 14pt; margin: 22px 0 8px; padding-bottom: 4px; border-bottom: 2px solid var(--ink); break-after: avoid; }
+  h3 { font-size: 11pt; margin: 14px 0 6px; break-after: avoid; }
+  p { margin: 4px 0 8px; }
+  code, pre { font-family: Consolas, "Courier New", monospace; font-size: 8.6pt; }
+  code { background: var(--soft); padding: 0 3px; border-radius: 3px; }
+  pre { background: #0f141b; color: #e6edf3; padding: 8px 10px; border-radius: 5px; white-space: pre-wrap; word-break: break-word; margin: 6px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 9.2pt; break-inside: auto; }
+  th, td { border: 1px solid var(--line); padding: 4px 6px; text-align: left; vertical-align: top; }
+  th { background: var(--soft); font-weight: 600; }
+  tr { break-inside: avoid; }
+  .cover { border-left: 6px solid var(--accent); padding: 4px 0 4px 14px; margin-bottom: 14px; }
+  .sub { color: var(--muted); font-size: 10.5pt; }
+  .meta { color: var(--muted); font-size: 9pt; margin-top: 6px; }
+  .callout { border: 1px solid var(--line); border-left: 4px solid var(--blue); background: #f6f9fd; padding: 7px 10px; margin: 8px 0; border-radius: 3px; break-inside: avoid; }
+  .callout.warn { border-left-color: var(--amber); background: #fdf8ef; }
+  .callout.stop { border-left-color: var(--red); background: #fdf3f3; }
+  .step { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px 6px; margin: 8px 0; break-inside: avoid; }
+  .step-head { display: flex; gap: 8px; align-items: baseline; margin-bottom: 4px; }
+  .num { background: var(--ink); color: #fff; font-weight: 700; border-radius: 4px; padding: 0 7px; font-size: 10pt; }
+  .title { font-weight: 700; font-size: 10.8pt; }
+  .who { margin-left: auto; font-size: 8.4pt; font-weight: 600; padding: 1px 7px; border-radius: 10px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+  .who.op { color: var(--accent); border-color: var(--accent); }
+  .who.ap { color: var(--blue); border-color: var(--blue); }
+  .who.ad { color: var(--amber); border-color: var(--amber); }
+  .row { display: grid; grid-template-columns: 74px 1fr; gap: 2px 8px; font-size: 9.6pt; }
+  .k { color: var(--muted); font-weight: 600; }
+  .phase { display: inline-block; font-size: 8.4pt; font-weight: 700; letter-spacing: 0.6px; color: var(--muted); text-transform: uppercase; }
+  .toc { columns: 2; font-size: 9.6pt; margin: 4px 0 6px; padding-left: 18px; }
+  .pb { break-before: page; }
+  .diagram { border: 1px solid var(--line); border-radius: 6px; padding: 8px; margin: 8px 0; break-inside: avoid; }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .ok { color: var(--accent); font-weight: 600; }
+  .bad { color: var(--red); font-weight: 600; }
+  ul { margin: 4px 0 8px; padding-left: 18px; }
+  li { margin: 2px 0; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <h1>ARTEX Fleet: Assessment Runbook</h1>
+  <div class="sub">From an empty Docker host or Kubernetes cluster to an ARTEX cell testing against a reviewed, signed scope. Setup is a guided wizard in the console; every command is shown before it runs. Includes what to expect at each step.</div>
+  <div class="meta">Repository: ARTREKHA (Artrekha control plane) | Date: 2026-11-28 (steering update) | Companion docs: deploy/fleet/README.md, docs/fleet/ARCHITECTURE-REVIEW.md, docs/fleet/*.puml</div>
+</div>
+
+<div class="callout stop"><b>Read before you start.</b> The wizard, its Terraform modules and the Helm chart are tested offline (unit tests, <code>terraform validate</code>/<code>plan</code>, chart rendering), but have not yet run against a live Docker host or cluster. Run the whole wizard, including <b>Verify containment</b>, against a lab target before you point a cell at a client. Section 7 lists what is still unverified.</div>
+
+<h3>Contents</h3>
+<ol class="toc">
+  <li>The assessment at a glance</li>
+  <li>People, roles and prerequisites</li>
+  <li>Phase A: run the setup wizard</li>
+  <li>Phase B: generate, review and sign scope</li>
+  <li>Phase C: run the assessment</li>
+  <li>Phase D: close the engagement</li>
+  <li>Expectations and known limits</li>
+  <li>Troubleshooting</li>
+  <li>Quick reference</li>
+</ol>
+
+<h2>1. The assessment at a glance</h2>
+<p>Each engagement gets its own <b>cell</b>: one ARTEX instance, its own database, signing key, firewall gateway and control plane. ARTEX has no direct Internet access. It can reach only three things: LiteLLM for models, Tyk for MCP tools, and the targets in a scope that two people have signed.</p>
+
+<div class="diagram">
+<svg viewBox="0 0 900 250" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif" font-size="12">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#14181f"/></marker>
+  </defs>
+  <g stroke="#14181f" stroke-width="1.2">
+    <rect x="10"  y="20" width="150" height="58" rx="6" fill="#f3f5f8"/>
+    <rect x="190" y="20" width="150" height="58" rx="6" fill="#f3f5f8"/>
+    <rect x="370" y="20" width="150" height="58" rx="6" fill="#f3f5f8"/>
+    <rect x="550" y="20" width="150" height="58" rx="6" fill="#e8f0fb"/>
+    <rect x="730" y="20" width="160" height="58" rx="6" fill="#e3f4ef"/>
+  </g>
+  <g text-anchor="middle" fill="#14181f">
+    <text x="85"  y="42" font-weight="700">1. Scope roots</text><text x="85"  y="60" fill="#5b6472">Operator: RoE domains,</text><text x="85" y="73" fill="#5b6472">CIDRs, ports</text>
+    <text x="265" y="42" font-weight="700">2. Passive OSINT</text><text x="265" y="60" fill="#5b6472">SpiderFoot, passive</text><text x="265" y="73" fill="#5b6472">modules only</text>
+    <text x="445" y="42" font-weight="700">3. Gates 1-2</text><text x="445" y="60" fill="#5b6472">Scope/CDN rules,</text><text x="445" y="73" fill="#5b6472">corroboration, DNS</text>
+    <text x="625" y="42" font-weight="700">4. Gate 3 sign</text><text x="625" y="60" fill="#5b6472">Approver (not the</text><text x="625" y="73" fill="#5b6472">modifier), hash match</text>
+    <text x="810" y="42" font-weight="700">5. ENFORCING</text><text x="810" y="60" fill="#5b6472">Gateway loads signed</text><text x="810" y="73" fill="#5b6472">nftables + DNS pins</text>
+  </g>
+  <g stroke="#14181f" stroke-width="1.4" marker-end="url(#ar)">
+    <line x1="160" y1="49" x2="188" y2="49"/><line x1="340" y1="49" x2="368" y2="49"/>
+    <line x1="520" y1="49" x2="548" y2="49"/><line x1="700" y1="49" x2="728" y2="49"/>
+  </g>
+  <g stroke="#14181f" stroke-width="1.2">
+    <rect x="730" y="150" width="160" height="58" rx="6" fill="#fff"/>
+    <rect x="445" y="150" width="190" height="58" rx="6" fill="#fdf8ef"/>
+    <rect x="190" y="150" width="170" height="58" rx="6" fill="#fdf8ef"/>
+  </g>
+  <g text-anchor="middle" fill="#14181f">
+    <text x="810" y="172" font-weight="700">6. ARTEX tests</text><text x="810" y="190" fill="#5b6472">Signed targets only;</text><text x="810" y="203" fill="#5b6472">all else dropped</text>
+    <text x="540" y="172" font-weight="700">7. New host found</text><text x="540" y="190" fill="#5b6472">Agent report or refused</text><text x="540" y="203" fill="#5b6472">connection becomes a candidate</text>
+    <text x="275" y="172" font-weight="700">8. Review queue</text><text x="275" y="190" fill="#5b6472">Operator accepts (widens</text><text x="275" y="203" fill="#5b6472">draft) or rejects</text>
+  </g>
+  <g stroke="#14181f" stroke-width="1.4" marker-end="url(#ar)" fill="none">
+    <line x1="810" y1="78" x2="810" y2="148"/>
+    <line x1="730" y1="179" x2="637" y2="179"/>
+    <line x1="445" y1="179" x2="362" y2="179"/>
+    <path d="M190,179 C120,179 120,122 150,122 L445,122 L445,80"/>
+  </g>
+  <text x="150" y="139" fill="#9a5b00" font-size="11">accepted target re-enters Gates 1-2, then needs a fresh Gate 3 signature</text>
+  <text x="10" y="240" fill="#5b6472" font-size="11">If nobody acts, the safe default always wins: candidates stay unreachable, the old signed policy stays, and an expired TTL means LOCKDOWN.</text>
+</svg>
+</div>
+
+<h2>2. People, roles and prerequisites</h2>
+<table>
+  <tr><th style="width:18%">Role</th><th>Who</th><th>What they can do</th></tr>
+  <tr><td><b>Admin</b></td><td>Whoever runs the Docker host</td><td>Runs the setup wizard on the Docker host (or a machine with kubectl access). Not an application role.</td></tr>
+  <tr><td><b>Operator</b></td><td>Tester running the engagement (e.g. bob)</td><td>Edit scope, start passive scans, pull results, acknowledge Gate 2 warnings, accept/reject candidates, emergency lockdown.</td></tr>
+  <tr><td><b>Approver</b></td><td>A <b>different</b> person (e.g. carol), ideally the engagement lead</td><td>Sign Gate 3. Rejected with <code>403 SOD_VIOLATION</code> if they were the last person to modify scope.</td></tr>
+  <tr><td>Viewer</td><td>Anyone watching</td><td>Read-only console and fleet status.</td></tr>
+  <tr><td>Submitter</td><td>Machine: the OSINT shim</td><td>Can only post candidates and read the signed scope. Never edits scope.</td></tr>
+</table>
+
+<h3>Prerequisites checklist</h3>
+<ul>
+  <li><b>Signed Rules of Engagement</b> listing the root domains, CIDRs, excluded hosts and allowed ports, plus a client contact who can confirm ownership of newly found hosts.</li>
+  <li><b>Docker:</b> a Linux host with Docker Engine, Compose v2.24+, Terraform (or OpenTofu), Node 22 and PowerShell 7. The console runs <b>on that host</b>; you reach it through an SSH tunnel. Docker Desktop on Windows/macOS will not enforce.</li>
+  <li><b>Kubernetes:</b> a 1.29+ cluster with nftables-capable nodes and kube-proxy service routing, kubectl access that can create namespaces, a registry the cluster can pull from (<code>docker login</code> first), Terraform/OpenTofu and Node 22.</li>
+  <li><code>ANTHROPIC_API_KEY</code> (or a self-hosted model endpoint for client-sensitive work, see section 7).</li>
+  <li>The ARTEX source (<code>../ARTEX</code>); the wizard builds the image. Bake nuclei templates and wordlists into it, because a cell has no Internet.</li>
+  <li>Two humans available for sign-off: one operator and one approver.</li>
+</ul>
+
+<h2 class="pb">3. Phase A: run the setup wizard</h2>
+<p>Everything up to a running, fail-closed cell is one guided flow in the console. Each step shows the exact commands and files first; nothing runs until you press <b>Deploy: run all steps</b>, which runs every step in order and stops only on a failure (<b>Cancel deploy</b> stops it where it is), and the server refuses to run anything other than what it showed you.</p>
+
+<div class="step"><div class="step-head"><span class="num">1</span><span class="title">Start the console</span><span class="who ad">Admin</span></div>
+<pre>cd ARTREKHA
+npm run build
+npm start          # prints: First-run setup is open. Setup token: &lt;token&gt;
+# Docker target: run this ON the Docker host, then from your laptop:
+ssh -L 8790:127.0.0.1:8790 you@docker-host</pre>
+<div class="row"><span class="k">Expect</span><span>Open <code>http://127.0.0.1:8790</code>. The setup wizard appears instead of the console. Setup works only from the machine itself (loopback) and only with the printed token.</span></div></div>
+
+<div class="step"><div class="step-head"><span class="num">2</span><span class="title">Answer four pages</span><span class="who ad">Admin</span></div>
+<table>
+  <tr><th style="width:22%">Page</th><th>You enter</th></tr>
+  <tr><td>Unlock</td><td>The setup token from the console window.</td></tr>
+  <tr><td>Where to deploy</td><td>Docker (context, normally <code>default</code>) or Kubernetes (kubeconfig, context, service CIDR, storage class, image registry and tag, build-and-push). Terraform or OpenTofu. ARTEX source folder.</td></tr>
+  <tr><td>Models and OSINT</td><td>Anthropic API key, default ARTEX model, SpiderFoot admin user and password (12+ characters). Optional: a private OpenAI-compatible model (the <code>artex-private</code> alias) for engagements that keep target data in-house.</td></tr>
+  <tr><td>First engagement</td><td>Cell ID, cell number (1-99), operator name, approver name (must differ), LLM budget, engagement TTL. Optional: the declared egress IP from the RoE (Docker sends all target traffic from it; it must be an address of the host).</td></tr>
+</table>
+<div class="row"><span class="k">Expect</span><span>Mistakes are rejected with a clear message (for example the same person as operator and approver). Every other secret is generated once and never shown in clear.</span></div></div>
+
+<div class="step"><div class="step-head"><span class="num">3</span><span class="title">Deploy: run the steps in order</span><span class="who ad">Admin</span></div>
+<table>
+  <tr><th style="width:26%">Step</th><th>What it does</th><th style="width:30%">You should see</th></tr>
+  <tr><td>Check access</td><td>Read-only checks of Docker or the cluster and Terraform.</td><td>Local Linux engine, Compose 2.24+ (or Kubernetes 1.29+, namespace rights, matching CIDR).</td></tr>
+  <tr><td>Write configuration</td><td>Writes the Terraform variables file (0600); secrets masked in the preview.</td><td>One file written.</td></tr>
+  <tr><td>Build and push images</td><td>Kubernetes only, if chosen.</td><td>Five images pushed; ARTEX takes longest.</td></tr>
+  <tr><td>init / Review the plan</td><td>Terraform init, then <code>plan -out</code>.</td><td>Only additions on a first run. <b>Read it.</b></td></tr>
+  <tr><td>Apply the plan</td><td>Applies exactly the saved plan you reviewed.</td><td>Shared services healthy, then the cell; gateway boots loopback-only.</td></tr>
+  <tr><td>Register the cell's keys</td><td>Inside the shared stack: LiteLLM virtual key and Tyk key for this cell.</td><td><code>{"ok":true}</code>; budget and 30/min, 5000/day limits.</td></tr>
+  <tr><td>Set up ARTEX</td><td>Reads ARTEX's setup token from its log, claims it, adds the MCP server through Tyk.</td><td>5 MCP tools listed.</td></tr>
+  <tr><td>Confirm fail-closed start</td><td>Waits for the gateway to load the signed LOCKDOWN policy; reads the key fingerprint.</td><td>State <code>ENFORCING</code> (LOCKDOWN = infrastructure only).</td></tr>
+  <tr><td>Pin the signing key, review and apply</td><td>Writes the fingerprint into the variables; plan shows one change; apply restarts the gateway.</td><td>Gateway back on the same signed policy.</td></tr>
+  <tr><td>Verify containment</td><td>ARTEX cannot reach the Internet, resolve public names or read the firewall.</td><td>Each check <b>PASS: blocked as required</b>.</td></tr>
+<tr><td>Verify noise ceiling and steering</td><td>The cell gateway's kernel accepts the noise-ceiling rule (<code>nft -c</code>, nothing loaded); LiteLLM has loaded the <code>artex_steer</code> guardrail; the guardrail reaches this cell's control plane.</td><td><code>mode enforce</code> with this cell among the sinks; the control plane answers <code>{"accepted":0}</code>. Setup cannot be finished until every verify step passes.</td></tr>
+</table>
+<div class="row"><span class="k">If a step fails</span><span>Read its output in the wizard, fix the cause, press <b>Retry</b>. Re-running a step invalidates the steps after it. <b>If Verify containment fails, do not use the cell.</b></span></div></div>
+
+<div class="step"><div class="step-head"><span class="num">4</span><span class="title">Hand off and finish</span><span class="who ad">Admin</span></div>
+<p>The last page shows the cell console URL, the ARTEX URL, and copy buttons for the operator token, approver token, viewer token and ARTEX login. Give each person only their own token, then press <b>Finish</b>.</p>
+<div class="row"><span class="k">Expect</span><span>Setup closes (its API answers 410) and the console opens. To change setup later, restart the console with <code>ARTREKHA_SETUP_WIZARD=reopen</code>. Secrets and Terraform state stay in <code>DATA_DIR/setup/</code>; protect that folder.</span></div></div>
+
+<div class="step"><div class="step-head"><span class="num">5</span><span class="title">Optional: point ARTEX tasks at the enforcer</span><span class="who op">Operator</span></div>
+<p>The enforcer already watches all ARTEX tasks. To have it push the signed hosts into one task's scope as well, create the task in ARTEX (do not start it) and bind it: <code>Invoke-RestMethod -Method Post -Uri "$cp/fleet/enforcer/task" -Headers $op -ContentType 'application/json' -Body '{"taskId":"42"}'</code> (variables defined in Phase B). The binding is saved in the cell and survives restarts. ARTEX's target gate stays <b>off</b>: the network is the gate.</p></div>
+<h2 class="pb">4. Phase B: generate, review and sign scope</h2>
+<p>Open the cell console (from the hand-off page). Every step here can be done in the console (Scope &gt; Lifecycle shows the next action) or with PowerShell. The examples below use:</p>
+<pre>$cp  = 'http://127.0.0.1:18801/api'   # Kubernetes: kubectl port-forward first (see hand-off page)
+$op  = @{ Authorization = 'Bearer &lt;operator token&gt;' }
+$apr = @{ Authorization = 'Bearer &lt;approver token&gt;' }</pre>
+
+<div class="step"><div class="step-head"><span class="num">6</span><span class="title">Enter the RoE as scope roots</span><span class="who op">Operator</span></div>
+<p>Copy <code>scope.example.yaml</code> and fill it in from the RoE. Fill in <code>engagement_id</code>, <code>allowed_domains</code>, <code>excluded_domains</code>, <code>l3.allowed_cidrs</code> and <code>excluded_cidrs</code>, <code>l4.allowed_ports</code>, and <code>engagement_ttl_minutes</code>. Keep <code>quarantine_shared_cdn: true</code>.</p>
+<pre>$yaml = Get-Content ./scope.cell-01.yaml -Raw
+Invoke-RestMethod -Method Put -Uri "$cp/scope" -Headers $op -ContentType 'application/json' `
+  -Body (@{ yamlText = $yaml } | ConvertTo-Json)</pre>
+<div class="row"><span class="k">Expect</span><span>The response contains <code>scopeHash</code> and a first gate evaluation. You are now <code>lastScopeModifiedBy</code>, which means you cannot sign it yourself. Nothing is reachable yet.</span></div></div>
+
+<div class="step"><div class="step-head"><span class="num">7</span><span class="title">Run passive OSINT</span><span class="who op">Operator</span></div>
+<pre>Invoke-RestMethod -Method Post -Uri "$cp/spiderfoot/scan" -Headers $op -ContentType 'application/json' `
+  -Body (@{ target = 'acme-lab.example' } | ConvertTo-Json)</pre>
+<div class="row"><span class="k">Expect</span><span>Returns a <code>scanId</code>. Only passive modules run. A target outside the RoE roots gets <code>403 SF_TARGET_OUT_OF_ENGAGEMENT</code>. Passive scans usually take from tens of minutes to a few hours, depending on the target's footprint and module rate limits.</span></div></div>
+
+<div class="step"><div class="step-head"><span class="num">8</span><span class="title">Review results manually in SpiderFoot</span><span class="who op">Operator</span></div>
+<p>Open <code>http://127.0.0.1:5001</code>. Mark false positives and note any hosts that look third-party. If you are not sure who owns something, ask the client contact before you go on.</p>
+<div class="row"><span class="k">Expect</span><span>This is the slowest human step and the most important one. Anything you let through here becomes a candidate for the signed scope.</span></div></div>
+
+<div class="step"><div class="step-head"><span class="num">9</span><span class="title">Pull results and run Gates 1-2</span><span class="who op">Operator</span></div>
+<pre>Invoke-RestMethod -Method Post -Uri "$cp/spiderfoot/connect" -Headers $op -ContentType 'application/json' `
+  -Body (@{ action = 'pull'; scanId = '&lt;scanId&gt;' } | ConvertTo-Json)
+Invoke-RestMethod -Method Post -Uri "$cp/gates/corroborate-dns" -Headers $op
+Invoke-RestMethod -Method Get  -Uri "$cp/gates" -Headers $op</pre>
+<ul>
+  <li><b>Gate 1</b> quarantines anything outside the roots, on a CDN ASN, bogon, excluded, or on a port not allowed. Hard quarantine cannot be overridden. Change the YAML instead.</li>
+  <li><b>Gate 2</b> warns on weak evidence (fewer than <code>min_sources</code>, stale, DNS mismatch). Acknowledge a warning only if you have checked it:
+  <code>POST $cp/gates/override-warn {assetId, acknowledged:true}</code>.</li>
+</ul>
+<div class="row"><span class="k">Expect</span><span>Gate 3 shows <code>PENDING_SIGNOFF</code> with a <code>candidatePolicyHash</code> and the exact (ip, proto, port) tuples to be admitted.</span></div></div>
+
+<div class="step"><div class="step-head"><span class="num">10</span><span class="title">Operation risks: discover, then develop risk treatments</span><span class="who op">Operator</span></div>
+<p>Scope &gt; Operation risks has two parts.</p>
+<p><b>1. Discover.</b> Write the operation risk plan: deconfliction (notified, trusted agent or blind), client and 24/7 stop contacts, the declared source IP(s) from the RoE, noise profile, whether target data may go to the model provider, evidence retention and third-party OSINT. Saving runs discovery:</p>
+<table>
+  <tr><th style="width:30%">Risk</th><th>Found when</th></tr>
+  <tr><td>Deconfliction and stop authority</td><td>Contacts are missing, or the test is blind</td></tr>
+  <tr><td>Declared source IP</td><td>No IP is declared, the cell is not pinned to one, or it is pinned to an undeclared IP</td></tr>
+  <tr><td>DNS stays inside the cell</td><td>The scoped resolver has an upstream (target names would leak)</td></tr>
+  <tr><td>Target data in model prompts</td><td>Data goes to a provider, or "self-hosted only" is set but the model is external</td></tr>
+  <tr><td>Passive OSINT discloses interest</td><td>Always: SpiderFoot modules tell third parties what you research</td></tr>
+  <tr><td>Research fetches</td><td>The research broker allows any host</td></tr>
+  <tr><td>Noise ceiling enforced</td><td>No profile, or the ceiling is not in the signed policy</td></tr>
+  <tr><td>Evidence retention</td><td>No retention period</td></tr>
+</table>
+<p><b>2. Risk treatment development.</b> For each risk found, put a <b>treatment</b> in place (pick a suggestion, or press <b>Draft treatments with LLM</b>, edit it, record it, then mark it in place) or <b>accept the risk</b> with a reason. The LLM sees risk details only, never contacts, and its drafts are never recorded by themselves.</p>
+<div class="row"><span class="k">Expect</span><span>The status turns <b>All risks treated</b>. Until then the approver's signature is refused with <code>409 OPERATION_RISKS_UNTREATED</code>. The hash of the operation risk record is stored with the signed policy. The noise profile becomes a per-target ceiling on new connections inside the signed firewall policy (quiet 5/s, balanced 15/s, aggressive 50/s), so it binds every tool, not only ARTEX's own requests.</span></div></div>
+<div class="step"><div class="step-head"><span class="num">11</span><span class="title">Sign Gate 3</span><span class="who ap">Approver</span></div>
+<p>The approver reads the diff and tuple list in Scope &gt; Lifecycle (or <code>GET $cp/nftables</code>), then signs the exact hash they reviewed:</p>
+<pre>$hash = (Invoke-RestMethod -Uri "$cp/gates" -Headers $apr).gates.gate3.candidatePolicyHash
+Invoke-RestMethod -Method Post -Uri "$cp/gates/approve" -Headers $apr -ContentType 'application/json' `
+  -Body (@{ expectedPolicyHash = $hash; rationale = 'RoE v2 signed 2026-11-20; ownership confirmed' } | ConvertTo-Json)</pre>
+<div class="row"><span class="k">Expect</span><span>Gateway status becomes <code>ENFORCING</code> with the new sha256. The TTL clock starts. DNS in the cell now answers only for signed names, each pinned to its signed IP.</span></div>
+<div class="row"><span class="k">Refusals</span><span><code>403 SOD_VIOLATION</code>: the approver also modified scope. Have someone else sign. <code>409</code>: scope changed after review. Re-read and re-sign the new hash.</span></div></div>
+
+<h2 class="pb">5. Phase C: run the assessment</h2>
+<div class="callout warn"><b>ARTEX steering is active during testing.</b> Every tool result ARTEX reads passes the LiteLLM guardrail: injected directives are quoted as data; fake flags, "exercise complete" pages, self-heal requests, false triage and planted credentials are labelled; oversized or repeated output is collapsed. The control plane turns detections into deny constraints, exact-URL blocks and pauses through ARTEX's own API (console: <b>Enforcement &gt; Steering</b>). A pause for <b>defender_response</b> (block page, disabled account, banned IP) means the client's defenders are responding: deconflict with the contacts from Operation risks before resuming. If the engagement genuinely uses flags, register them there first; only the SHA-256 is stored. Details: <code>docs/ARTREKHA-SYSTEM.pdf</code>.</div>
+
+<div class="step"><div class="step-head"><span class="num">12</span><span class="title">Start the ARTEX task</span><span class="who op">Operator</span></div>
+<p>Start the task in the ARTEX UI. Watch the console Fleet home, where the swimlane should be green for the cell, and "Waiting on you".</p>
+<div class="row"><span class="k">Expect</span><span>The enforcer pushes the signed hosts into ARTEX's task scope. Tools reach signed targets. Anything else gets <b>NXDOMAIN</b> or a refused connection, which is your signal that the containment is working.</span></div></div>
+
+<div class="step"><div class="step-head"><span class="num">13</span><span class="title">Work the review queue (repeat during the engagement)</span><span class="who op">Operator</span> </div>
+<p>New hosts arrive in Scope &gt; Review queue in three ways. The agent calls <code>osint_submit_candidate</code>, SpiderFoot finds them in a follow-up passive scan, or the enforcer harvests them from a refusal when the gate is on.</p>
+<pre>Invoke-RestMethod -Uri "$cp/review/candidates" -Headers $op
+Invoke-RestMethod -Method Post -Uri "$cp/review/candidates/&lt;id&gt;/decide" -Headers $op -ContentType 'application/json' `
+  -Body (@{ action = 'promote'; note = 'Client confirmed ownership, ticket 4411' } | ConvertTo-Json)</pre>
+<div class="row"><span class="k">Expect</span><span>Accept widens the <b>draft</b> and starts a passive scan of that host. It does <b>not</b> make the host reachable. Gate 3 returns to <code>PENDING_SIGNOFF</code>, and the approver must sign again (step 11). The currently signed policy stays in force while you wait. A note is required for every accept or reject.</span></div></div>
+
+<div class="step"><div class="step-head"><span class="num">14</span><span class="title">Monitor</span><span class="who op">Operator</span></div>
+<table>
+  <tr><th>Watch</th><th>Where</th><th>Act when</th></tr>
+  <tr><td>Cell state, gateway hash, TTL</td><td><code>GET $cp/fleet/cell</code>, console Fleet home</td><td>State is not ENFORCING, or the TTL is close to expiry</td></tr>
+  <tr><td>Scope drift (agent-added scope rows)</td><td><code>GET $cp/fleet/enforcer</code></td><td>Any drift row: inspect it. Drift is reported but not removed unless <code>removeDriftRows</code> is on.</td></tr>
+  <tr><td>Audit trail</td><td><code>GET $cp/audit</code></td><td>BLOCKED entries you did not expect</td></tr>
+  <tr><td>LLM spend</td><td>LiteLLM key budget</td><td>Close to the cap. At the cap, ARTEX stalls.</td></tr>
+  <tr><td>MCP quota</td><td>Tyk 429 responses</td><td>The agent is looping on tools</td></tr>
+</table>
+<div class="callout warn"><b>Emergency stop:</b> <code>POST $cp/nftables/lockdown</code> (operator) or the Lockdown button in the console header. The cell drops to signed LOCKDOWN (infrastructure only) immediately. ARTEX keeps running but can reach no targets.</div></div>
+
+<h2>6. Phase D: close the engagement</h2>
+<div class="step"><div class="step-head"><span class="num">15</span><span class="title">Lock down, export, tear down</span><span class="who op">Operator</span> </div>
+<pre>Invoke-RestMethod -Method Post -Uri "$cp/nftables/lockdown" -Headers $op
+Invoke-RestMethod -Uri "$cp/export/bundle" -Headers $op -OutFile ./cell-01-evidence.json
+# ARTEX report: findings, bound evidence, coverage gaps (ARTEX UI, or GET /api/report)
+# lessons from the closed task: GET /api/tasks/<id>/lessons. Then (Admin, after the data is safe):
+# remove the cell from the Terraform variables and plan/apply, or tear everything down:
+terraform -chdir=deploy/iac/terraform/docker destroy -var-file=data/setup/docker/terraform.tfvars.json</pre>
+<div class="row"><span class="k">Expect</span><span>The bundle contains the scope, every signed policy hash, approvals, and the audit log. That is your proof of what was authorized and when. If you do nothing, the TTL reverts the cell to LOCKDOWN anyway. Destroying stops the containers; Docker volumes (database, keys) are kept until you remove them, so export first and delete volumes deliberately.</span></div></div>
+
+<h2 class="pb">7. Expectations and known limits</h2>
+<h3>What a normal engagement looks like</h3>
+<table>
+  <tr><th style="width:30%">Stage</th><th style="width:20%">Typical time</th><th>Notes</th></tr>
+  <tr><td>Setup wizard (first time)</td><td>30-60 min</td><td>Mostly image builds (ARTEX is the slowest). Reading the plan is the only real decision.</td></tr>
+  <tr><td>Passive OSINT</td><td>Under 1 h to several hours</td><td>Depends on target size and on the SpiderFoot modules' API keys.</td></tr>
+  <tr><td>Manual review and Gates 1-2</td><td>The human bottleneck</td><td>Budget for it. Client confirmations can take days.</td></tr>
+  <tr><td>Operation risks (discover + treat)</td><td>15-30 min</td><td>Mostly agreeing contacts, source IP and data handling with the client. Discovery re-runs whenever the plan changes.</td></tr>
+  <tr><td>Each re-sign after new candidates</td><td>Minutes, if the approver is available</td><td>Batch candidates, then sign once, so the approver is not interrupted for every host.</td></tr>
+</table>
+
+<h3>What will and will not work inside a cell</h3>
+<table>
+  <tr><th>Works</th><th>Does not work (by design)</th></tr>
+  <tr><td>TCP connect scans (<code>nmap -sT -Pn</code>), httpx, nuclei with baked-in templates, ffuf, sqlmap and Playwright against signed targets</td><td>SYN scans and ICMP discovery. <code>NET_RAW</code> is dropped because raw packets can route around connection-level policy.</td></tr>
+  <tr><td>Public research via <code>research_fetch</code> / <code>research_cve</code> (HTTPS GET through Argus, allowlisted domains)</td><td>ARTEX web search (Brave/Tavily), update checks, <code>pip</code>/<code>npm</code> installs, nuclei template updates, bbot passive modules</td></tr>
+  <tr><td>The agent suggesting new targets (they become candidates)</td><td>The agent widening scope itself. ARTEX's own scope rows are reported as drift and never trusted.</td></tr>
+</table>
+
+<h3>Known limits to plan around</h3>
+<ul>
+  <li><b>Shared IPs and CDNs.</b> The firewall admits an IP:port, not a website. If a signed host sits behind a CDN or on shared hosting, other tenants on that IP:port are reachable too. That is why CDN ASNs are quarantined. For in-scope CDN-fronted targets you need an SNI/Host-enforcing L7 proxy, which is not built yet. Do not widen L3 to work around this.</li>
+  <li><b>One IP per name.</b> DNS pinning takes the first IPv4. If a target's records rotate, connections can break mid-engagement. Re-corroborate and re-sign when that happens.</li>
+  <li><b>Target data leaves the cell inside LLM prompts.</b> Tool output goes to whichever model LiteLLM routes to. For client-sensitive work, route the <code>artex-*</code> aliases to a self-hosted endpoint.</li>
+  <li><b>The agent will sometimes try unreachable hosts.</b> That costs tokens, but each refusal becomes a candidate, so the signal is not lost.</li>
+  <li><b>Not yet verified live:</b> Tyk <code>validate_json</code> with <code>oneOf</code>; <code>strip_auth_data</code> with <code>global_headers</code>; Tyk custom keys with <code>hash_keys</code>; LiteLLM <code>/key/generate</code> with a supplied key; SpiderFoot <code>/startscan</code> reply; ARTEX with the reduced capability set; resolv.conf inheritance for <code>network_mode: service:</code>; the Helm chart on a real cluster.</li>
+  <li><b>Kubernetes specifics:</b> service routing must be kube-proxy (Cilium socket-LB rewrites ClusterIPs before the cell firewall sees them, and ARTEX then fails closed); signed policy changes reach the pod when the kubelet refreshes its ConfigMap (about 1-2 minutes).</li>
+</ul>
+
+<h2>8. Troubleshooting</h2>
+<table>
+  <tr><th style="width:32%">Symptom</th><th style="width:30%">Likely cause</th><th>Fix</th></tr>
+  <tr><td>Wizard: <code>SETUP_LOOPBACK_ONLY</code> or 401</td><td>Opened from another machine, or wrong/old token</td><td>Use an SSH tunnel; copy the token from the current console window (it changes on restart).</td></tr>
+  <tr><td>Wizard: 'The step changed since you reviewed it'</td><td>Answers or the plan changed after the preview</td><td>Re-open the step, read it again, run.</td></tr>
+  <tr><td>Check access: endpoint is not a unix socket</td><td>Console is not on the Docker host</td><td>Run the console on the host; tunnel to it.</td></tr>
+  <tr><td>Gateway status <code>LOCKDOWN_BASELINE</code></td><td>Bad signature, hash or key pin, or <code>nft -c</code> failed</td><td>Re-run <b>Confirm fail-closed start</b> and the pinning steps; check the gateway logs. Never hand-edit <code>active.nft</code>.</td></tr>
+  <tr><td>ARTEX cannot reach the LLM</td><td>Wrong base URL/key, or the LiteLLM budget is exhausted</td><td>Re-run <b>Register the cell's keys</b>. Check the key's budget in LiteLLM.</td></tr>
+  <tr><td>MCP tools missing, or 401/422 errors</td><td>Wrong Tyk key or header, or Tyk not reloaded</td><td>Re-run <b>Register the cell's keys</b>, then <b>Set up ARTEX</b>.</td></tr>
+  <tr><td>Approve returns 403 <code>SOD_VIOLATION</code></td><td>The approver also edited scope or promoted a candidate</td><td>A different person signs.</td></tr>
+  <tr><td>Approve returns 409 <code>OPERATION_RISKS_UNTREATED</code></td><td>Discovered risks without a treatment</td><td>Scope &gt; Operation risks: put a treatment in place or accept the risk for each one.</td></tr>
+  <tr><td>Approve returns 409</td><td>Scope or evidence changed after review</td><td>Re-read the diff and sign the new hash.</td></tr>
+  <tr><td>Signed host unreachable</td><td>DNS moved (rotating records), or the port is not in L4</td><td>Corroborate DNS, update the YAML and re-sign.</td></tr>
+  <tr><td>Verify containment fails (Internet reachable)</td><td>Host is not Linux, or ARTEX is not in the gateway netns</td><td><b>Stop.</b> Confirm <code>network_mode: service:cell-gateway</code> and the kernel's nftables support.</td></tr>
+</table>
+
+<h2>9. Quick reference</h2>
+<table>
+  <tr><th>Thing</th><th>Value (cell N = 1)</th></tr>
+  <tr><td>Setup wizard</td><td><code>http://127.0.0.1:8790</code> on first start; token printed on the console. Reopen: <code>ARTREKHA_SETUP_WIZARD=reopen</code></td></tr>
+  <tr><td>Setup state, secrets, Terraform state</td><td><code>DATA_DIR/setup/</code> (default <code>ARTREKHA/data/setup</code>); keep it private and backed up</td></tr>
+  <tr><td>Control plane console</td><td><code>http://127.0.0.1:18801</code> (18800+N)</td></tr>
+  <tr><td>ARTEX UI</td><td><code>http://127.0.0.1:18701</code> (18700+N)</td></tr>
+  <tr><td>SpiderFoot UI</td><td><code>http://127.0.0.1:5001</code></td></tr>
+  <tr><td>LiteLLM / Tyk (from inside a cell)</td><td><code>172.31.10.10:4000</code> / <code>10.77.0.10:8080/mcp/cell-01/</code></td></tr>
+  <tr><td>Tyk limits per cell</td><td>30 requests/min, 5000/day</td></tr>
+  <tr><td>LiteLLM budget per cell</td><td>$50 per 30 days (<code>-LlmBudgetUsd</code>)</td></tr>
+  <tr><td>Default engagement TTL</td><td><code>engagement_ttl_minutes</code> in scope YAML (example: 240)</td></tr>
+  <tr><td>Diagrams</td><td><code>docs/fleet/*.puml</code>. Render with <code>pwsh docs/fleet/Render-Diagrams.ps1 -PlantUmlJar &lt;path&gt;</code></td></tr>
+</table>
+
+</body>
+</html>

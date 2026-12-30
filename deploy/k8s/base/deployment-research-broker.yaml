@@ -1,0 +1,69 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: artrekha-research-broker
+  namespace: artrekha-system
+  labels:
+    app.kubernetes.io/part-of: artrekha
+    app.kubernetes.io/component: research-broker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/part-of: artrekha
+      app.kubernetes.io/component: research-broker
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/part-of: artrekha
+        app.kubernetes.io/component: research-broker
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: research-broker
+          image: artrekha-control-plane:local
+          imagePullPolicy: IfNotPresent
+          command: ["node", "server/dist/brokerMain.js"]
+          ports:
+            - name: broker
+              containerPort: 8791
+              protocol: TCP
+          env:
+            - name: RESEARCH_BROKER_PORT
+              value: "8791"
+            - name: RESEARCH_BROKER_MAX_BYTES
+              value: "2097152"
+            - name: RESEARCH_BROKER_TIMEOUT_MS
+              value: "15000"
+            - name: DATA_DIR
+              value: "/tmp/broker-data"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 300m
+              memory: 256Mi
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: broker
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}

@@ -1,0 +1,47 @@
+engagement_id: artrekha-lab-2026-q4
+engagement_name: Artrekha Contained Architecture Baseline
+owner: security-architecture
+signed_by: Lead Security Architect
+deployment_target: auto
+engagement_ttl_minutes: 240
+l2:
+  enforce_l2: false
+  vlan_id: 250
+  allowed_src_macs:
+    - "02:42:ac:1e:00:10"
+l3:
+  allowed_cidrs:
+    - "198.51.100.0/24"
+    - "203.0.113.0/25"
+  excluded_cidrs:
+    - "198.51.100.250/32"
+  # Internal engagements only: RFC1918 targets (/24 or narrower, also listed in allowed_cidrs).
+  # Without this, every private address is hard-quarantined. Loopback, link-local/metadata, CGNAT
+  # and the cell's own networks can never be listed.
+  # private_target_cidrs:
+  #   - "172.16.10.143/32"
+  cdn_quarantine_asns:
+    - "AS13335"
+    - "AS16509"
+    - "AS20940"
+    - "AS54113"
+l4:
+  allowed_ports:
+    - proto: tcp
+      port: 443
+    - proto: tcp
+      port: 8443
+    - proto: tcp
+      port: 80
+allowed_domains:
+  - "acme-lab.example"
+  - "*.acme-lab.example"
+excluded_domains:
+  - "hr-payroll.acme-lab.example"
+  - "*.thirdparty-saas.example"
+gates:
+  min_sources: 2
+  max_stale_days: 90
+  max_manifest_tokens: 4000
+  require_human_signoff: true
+  quarantine_shared_cdn: true

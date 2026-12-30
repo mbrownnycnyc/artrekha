@@ -1,0 +1,57 @@
+#!/usr/sbin/nft -f
+# ARTREKHA egress path routing rules (cgroup v2 classid matching).
+# Loaded alongside the signed nftables policy when the egress router is configured.
+#
+# This is the TEMPLATE. The actual rules are rendered per-cell by
+# engine/egressRouter.ts::renderEgressNftRules() and written to the cell's
+# data directory at sign-off time. The cell gateway loads this file via:
+#
+#   include "/var/lib/artrekha/nft/egress-cgroups.nft"
+#
+# added to the runtime policy chain (NOT the boot baseline in base-cell.nft,
+# which blocks everything until a signed policy is loaded).
+#
+# cgroup v2 classid mapping (each tool in its own systemd slice):
+#   nmap          -> 0x10001 (65537)   artrekha-nmap.slice
+#   nuclei        -> 0x10002 (65538)   artrekha-nuclei.slice
+#   bbot          -> 0x10003 (65539)   artrekha-bbot.slice
+#   spiderfoot    -> 0x10004 (65540)   artrekha-spiderfoot.slice
+#   curl          -> 0x10005 (65541)   artrekha-curl.slice
+#   httpx         -> 0x10006 (65542)   artrekha-httpx.slice
+#   ffuf          -> 0x10007 (65543)   artrekha-ffuf.slice
+#   gobuster      -> 0x10008 (65544)   artrekha-gobuster.slice
+#   artex         -> 0x10009 (65545)   artrekha-artex.slice
+#
+# Redsocks instances listen on LOCAL_PORT per egress path (12346+).
+# The redirect rules skip the redsocks port range to avoid loops.
+#
+# To verify before loading:
+#   nft -c -f /var/lib/artrekha/nft/egress-cgroups.nft
+
+table inet artrekha_egress {
+  chain egress_route {
+    type nat hook output priority -100; policy accept;
+
+    # --- rules rendered by ARTREKHA engine at sign-off ---
+    #
+    # Path types and their nftables treatment:
+    #   direct      -> accept (no redirect)
+    #   vpn         -> redirect to redsocks (dante over WireGuard tunnel)
+    #   tor         -> redirect to redsocks (Tor SOCKS5)
+    #   i2p         -> redirect to redsocks (I2P SOCKS proxy, outproxy for clearnet)
+    #   lokinet/socks -> redirect to redsocks (Lokinet SOCKS5)
+    #   lokinet/tun -> oifname "lokitun0" accept (virtual interface, no redsocks)
+    #   mixnet      -> redirect to redsocks (Nym SOCKS5, timing decorrelation for C2)
+    #   socks-proxy -> redirect to redsocks (generic SOCKS5)
+    #
+    # Examples:
+    #   meta cgroup 65537 tcp dport != { 12345-12399 } redirect to :12346  # nmap -> VPN
+    #   meta cgroup 65540 tcp dport != { 12345-12399 } redirect to :12347  # spiderfoot -> TOR
+    #   meta cgroup 65537 meta oifname "lokitun0" accept                   # nmap -> Lokinet tun
+    #   accept                                                             # default -> direct
+    #
+    # The actual rules are appended to active.nft by the ARTREKHA control plane
+    # at egress policy sign-off (buildAndWriteArtifacts in api.ts).
+    # Tool processes are placed in cgroup slices by egress-cgroup-launch.sh.
+  }
+}
