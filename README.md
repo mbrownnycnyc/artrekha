@@ -48,7 +48,10 @@ Every scope change passes hash-pinned, Ed25519-signed, two-person validation gat
 7. **ARTEX Steering (`deploy/fleet/shared/litellm/artex_steer.py`, `server/src/engine/steering.ts`)**
    - LiteLLM guardrail that sanitises and labels every tool result ARTEX reads (prompt injection, fake flags / "exercise complete" lures, self-heal requests, false triage, planted credentials, sponge and tarpit output) and blocks the cell's own key leaving in a tool call.
    - Control plane turns its events into deny constraints, exact-URL intercept blocks and pauses through ARTEX's own API; genuine flags are registered by SHA-256. Plan: `docs/steering/ARTEX-STEERING-PLAN.md`; counterpart deception platform: `../ANTEX`.
-8. **Google Stitch Obsidian Command SPA (`web/`)**
+8. **Intel cycle with ANTEX and GTFO (`server/src/engine/tradecraft.ts`)**
+   - Receives the deception techniques ANTEX has in force, and sends the packs and tools in use here, always as drafts that a person reviews. Nothing activates itself. Off until configured: `docs/INTEL-CYCLE.md`.
+   - For a blind test, leave ANTEX's drafts waiting until the test is over.
+9. **Google Stitch Obsidian Command SPA (`web/`)**
    - Stitch Project: [Artrekha Control Plane](https://stitch.google.com/projects/16646083450235113557) (Screen `0841a06e3cf74210a14ccaf7171d9a53`, saved in `.stitch/`).
    - **RBAC with console accounts** (`ARTREKHA_AUTH_MODE=accounts`, the default): scrypt users in `DATA_DIR/users.json`, HttpOnly session cookie, roles viewer < operator < approver < admin, first admin created from the console host (loopback) or `ARTREKHA_BOOTSTRAP_USERS`, admin-only System > Accounts (create, change role, remove; last admin protected; sessions end on role change), every account action audited under `auth`. Machine tokens (`ARTREKHA_AUTH_TOKENS`, e.g. cell `submitter`) keep working alongside; headless cells stay on `token`. Same auth contract and shared UI (`web/src/shared`) as the ANTEX console.
    - Explicit **`MOCK | LIVE`** header toggle (`LIVE` never fabricates data: `0` containers/pods and `disconnected` when unconfigured), TTL & Auth controls, Plotly drill-downs across 7 views, and multi-target artifact inspector (`nftables + Sig`, `K8s NetworkPolicy`, `Cilium L7`, `Scoped DNS`).
