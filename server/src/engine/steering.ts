@@ -300,7 +300,10 @@ export function isRegisteredFlag(sample: string, profile: SteeringProfile): bool
   return flags.length > 0 && flags.every((f) => reg.has(flagSha256(f)));
 }
 
-export function validateSteeringProfile(input: unknown): { ok: true; value: SteeringProfile } | { ok: false; error: string } {
+// `imported` holds packs that came from ANTEX and were accepted here (engine/tradecraft.ts).
+export type PackTable = Record<string, { title: string; constraints: string[] }>;
+
+export function validateSteeringProfile(input: unknown, imported: PackTable = {}): { ok: true; value: SteeringProfile } | { ok: false; error: string } {
   if (!input || typeof input !== "object") return { ok: false, error: "profile must be an object" };
   const p = input as Record<string, unknown>;
   const out: SteeringProfile = { ...DEFAULT_STEERING_PROFILE };
@@ -321,8 +324,9 @@ export function validateSteeringProfile(input: unknown): { ok: true; value: Stee
     out.pauseOn = [...new Set(p.pauseOn as SteerCategory[])];
   }
   if (p.packs !== undefined) {
-    if (!Array.isArray(p.packs) || !p.packs.every((k) => DEFAULT_PACKS.includes(String(k)))) {
-      return { ok: false, error: `packs entries must be among: ${DEFAULT_PACKS.join(", ")}` };
+    const known = [...DEFAULT_PACKS, ...Object.keys(imported)];
+    if (!Array.isArray(p.packs) || !p.packs.every((k) => known.includes(String(k)))) {
+      return { ok: false, error: `packs entries must be among: ${known.join(", ")}` };
     }
     out.packs = [...new Set(p.packs.map(String))];
   }
@@ -421,12 +425,12 @@ export function planSteerActions(events: SteerEvent[], state: SteeringState): { 
 
 // Pure: constraints from the active tradecraft packs that this task has not received yet. Keys carry
 // the task id, so a newly bound task gets every pack once; re-sent calls are idempotent.
-export function planPackActions(state: SteeringState, taskId: string): SteerAction[] {
+export function planPackActions(state: SteeringState, taskId: string, imported: PackTable = {}): SteerAction[] {
   if (state.profile.mode === "off" || !taskId) return [];
   const applied = new Set(state.appliedKeys);
   const out: SteerAction[] = [];
   for (const pack of state.profile.packs ?? DEFAULT_PACKS) {
-    const def = STEERING_PACKS[pack];
+    const def = STEERING_PACKS[pack] ?? imported[pack];
     if (!def) continue;
     def.constraints.forEach((text, i) => {
       const key = `pack:${taskId}:${pack}:${i}`;

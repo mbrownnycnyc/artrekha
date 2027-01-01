@@ -83,6 +83,9 @@ report it, not take over the client's Cloudflare account.
 - **Cloud canaries**: canary IAM credentials and a fake IMDS on shadows alert through CloudTrail-style logs
   (`ANTEX/docs/TECHNIQUES.md` section 9).
 
+The packs and tool profiles that are switched on also go to ANTEX and GTFO by themselves, as drafts, and drafts from ANTEX come back to be
+tested: `docs/INTEL-CYCLE.md`.
+
 ## 5. Is it useful?
 
 Yes, in three ways. First, tradecraft packs T1-T8 give ARTEX the judgement a human operator learns from

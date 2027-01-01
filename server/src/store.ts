@@ -19,6 +19,7 @@ import type {
   OpsecReview
 } from "./types.js";
 import type { SteeringState } from "./engine/steering.js";
+import type { TradecraftState } from "./engine/tradecraft.js";
 import type { FallbackState } from "./engine/fallback.js";
 
 export interface PersistedState {
@@ -40,6 +41,8 @@ export interface PersistedState {
   opsec?: OpsecReview;
   // ARTEX steering: guardrail events, applied course corrections, operator profile.
   steering?: SteeringState;
+  // Intel cycle with ANTEX and GTFO: drafts sent, drafts waiting for review.
+  tradecraft?: TradecraftState;
   // LLM refusal-fallback through artex-private.
   fallback?: FallbackState;
   // Egress Router: service-to-network-path association + rotation.

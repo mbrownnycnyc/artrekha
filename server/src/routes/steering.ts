@@ -23,6 +23,7 @@ import {
   type ArtexSteerTarget,
   type SteeringState
 } from "../engine/steering.js";
+import { acceptedPacks } from "../engine/tradecraft.js";
 import { allProfiles, GO_TLS_FINGERPRINT, serializeProfile } from "../engine/toolProfiles.js";
 
 function actorOf(req: Request): string {
@@ -42,7 +43,7 @@ export function applySteeringPacks(store: StateStore, target: ArtexSteerTarget |
   const run = chain.then(async () => {
     const state = currentSteering(store);
     const taskId = target?.taskId() ?? "";
-    const packActions = planPackActions(state, taskId);
+    const packActions = planPackActions(state, taskId, acceptedPacks(store.getState().tradecraft));
     const toolActions = planToolProfileActions(state, taskId, target?.tools?.() ?? []);
     const actions = [...packActions, ...toolActions];
     if (actions.length === 0) return [];
@@ -64,8 +65,8 @@ export function applySteeringPacks(store: StateStore, target: ArtexSteerTarget |
   return run;
 }
 
-export function registerSteeringRoutes(router: express.Router, deps: { config: AppConfig; store: StateStore; target: ArtexSteerTarget | null }): void {
-  const { config, store, target } = deps;
+export function registerSteeringRoutes(router: express.Router, deps: { config: AppConfig; store: StateStore; target: ArtexSteerTarget | null; onProfile?: () => void }): void {
+  const { config, store, target, onProfile } = deps;
 
   router.get("/steering", requireRole(config, "viewer"), (_req, res) => {
     res.json({ cellId: config.cellId, enforcerBound: Boolean(target?.taskId()), ...currentSteering(store) });
@@ -128,7 +129,7 @@ export function registerSteeringRoutes(router: express.Router, deps: { config: A
   });
 
   router.put("/steering/profile", requireRole(config, "operator"), async (req, res) => {
-    const parsed = validateSteeringProfile(req.body);
+    const parsed = validateSteeringProfile(req.body, acceptedPacks(store.getState().tradecraft));
     if (!parsed.ok) {
       res.status(400).json({ error: parsed.error });
       return;
@@ -145,12 +146,13 @@ export function registerSteeringRoutes(router: express.Router, deps: { config: A
       summary: `Steering ${parsed.value.mode}; packs ${parsed.value.packs.join(",") || "none"}; ${parsed.value.toolProfiles !== undefined ? `tools ${parsed.value.toolProfiles.length}; ` : ""}${parsed.value.registeredFlagSha256.length} registered flag(s); pause on ${parsed.value.pauseOn.join(",") || "nothing"}`
     });
     await applySteeringPacks(store, target).catch(() => []);
+    onProfile?.();
     res.json(currentSteering(store));
   });
 
   router.get("/steering/packs", requireRole(config, "viewer"), (_req, res) => {
     const active = new Set(currentSteering(store).profile.packs ?? DEFAULT_PACKS);
-    res.json({ packs: Object.entries(STEERING_PACKS).map(([id, p]) => ({ id, ...p, active: active.has(id) })) });
+    res.json({ packs: Object.entries({ ...STEERING_PACKS, ...acceptedPacks(store.getState().tradecraft) }).map(([id, p]) => ({ id, ...p, active: active.has(id) })) });
   });
 
   router.get("/steering/tool-profiles", requireRole(config, "viewer"), (_req, res) => {

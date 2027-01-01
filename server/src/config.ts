@@ -76,6 +76,8 @@ export interface AppConfig {
   cellId: string;
   // Other cell controllers this console aggregates (read-only viewer tokens).
   fleetPeers: Array<{ cellId: string; url: string; token: string }>;
+  // Intel cycle: who receives drafts of what is in use here (docs/INTEL-CYCLE.md). Unset: nothing is sent.
+  tradecraftPeers?: { antex?: { url: string; token: string }; gtfo?: { url: string; token: string } };
   artexEnforcer: {
     url: string;
     username: string;
@@ -180,6 +182,14 @@ export function parseInfraEndpoints(raw: string): InfraEndpoint[] {
 }
 
 // "cell-02=http://cp-cell-02:8790|viewerToken,cell-03=http://cp-cell-03:8790|tok"
+export function tradecraftPeer(prefix: string, env: NodeJS.ProcessEnv): { url: string; token: string } | undefined {
+  const url = (env[`${prefix}_URL`] || "").trim().replace(/\/+$/, "");
+  const token = (env[`${prefix}_TRADECRAFT_TOKEN`] || "").trim();
+  if (!url && !token) return undefined;
+  if (!/^https?:\/\//.test(url) || !token) throw new Error(`${prefix}_URL (http or https) and ${prefix}_TRADECRAFT_TOKEN must be set together`);
+  return { url, token };
+}
+
 export function parseFleetPeers(raw: string): Array<{ cellId: string; url: string; token: string }> {
   return raw
     .split(",")
@@ -350,6 +360,10 @@ export function loadConfig(): AppConfig {
     policyRender: loadPolicyRenderOptions(),
     cellId: (process.env.CELL_ID || "cell-01").trim(),
     fleetPeers: parseFleetPeers(process.env.FLEET_PEERS || ""),
+    tradecraftPeers: {
+      antex: tradecraftPeer("ARTREKHA_ANTEX", process.env),
+      gtfo: tradecraftPeer("ARTREKHA_GTFO", process.env)
+    },
     artexEnforcer: {
       url: (process.env.ARTEX_ENFORCER_URL || "").trim().replace(/\/$/, ""),
       username: (process.env.ARTEX_ENFORCER_USER || "").trim(),

@@ -15,6 +15,7 @@ import { decisionsFromAudit } from "../engine/decisions.js";
 import { fetchSpend } from "../engine/spend.js";
 import { registerOpsecRoutes } from "./opsec.js";
 import { applySteeringPacks, registerSteeringRoutes } from "./steering.js";
+import { registerTradecraftRoutes } from "./tradecraft.js";
 import { registerEgressRoutes } from "./egress.js";
 import { registerReconRoutes } from "./recon.js";
 import { registerFallbackRoutes } from "./fallback.js";
@@ -176,7 +177,11 @@ export function createApiRouter(deps: {
   };
 
   registerOpsecRoutes(router, { config, store, localAllowDomains: researchContract.allowDomains, reevaluate: (actor) => runEvaluateAndSave(actor), steeringTarget: enforcer });
-  registerSteeringRoutes(router, { config, store, target: enforcer });
+  const tradecraft = registerTradecraftRoutes(router, { config, store, target: enforcer });
+  const shareTradecraft = () => void tradecraft.sync().catch(() => undefined);
+  registerSteeringRoutes(router, { config, store, target: enforcer, onProfile: shareTradecraft });
+  // Tools change with the bound task, and a receiver can be down: look again every minute.
+  if (config.tradecraftPeers?.antex || config.tradecraftPeers?.gtfo) setInterval(shareTradecraft, 60_000).unref();
   registerEgressRoutes(router, { config, store, onPolicyRebuild: () => buildAndWriteArtifacts({ config, store, signer }) });
   registerReconRoutes(router, { config, store });
   registerFallbackRoutes(router, { config, store });
