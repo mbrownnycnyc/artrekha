@@ -15,6 +15,7 @@ import {
   type OpsecFacts
 } from "../src/engine/opsec.js";
 import { buildOpsecPrompt, parseControls, suggestOpsecControls } from "../src/engine/opsecLlm.js";
+import { DEFAULT_ARTEX, REVIEWED_ARTEX, normalizeCommit, reviewedByCommit } from "../src/engine/artexProvenance.js";
 import { renderCellNftablesRuleset } from "../src/engine/nftables.js";
 import { parseScopeYaml } from "../src/engine/scope.js";
 import type { OpsecPlan, PolicyRenderOptions } from "../src/types.js";
@@ -446,4 +447,43 @@ test("Four Ideas OPSEC checks: egress path health, mixnet exit trust, and rotati
   assert.equal(byClean["egress-path-health"].status, "pass");
   assert.equal(byClean["mixnet-exit-trust"].status, "pass");
   assert.equal(byClean["rotation-coverage"].status, "pass");
+});
+
+test("artex provenance: reviewed-commit lookup and commit normalization", () => {
+  assert.equal(normalizeCommit("  BaaRai/ARTEX@018D715387CA9825F1ACEFE0114E4891CFA477C4 "), DEFAULT_ARTEX.commit);
+  assert.equal(normalizeCommit("ref: 018d715"), "018d715");
+  assert.equal(normalizeCommit("v0.7.3.1"), "", "a tag name is not a commit");
+  assert.ok(reviewedByCommit(DEFAULT_ARTEX.commit));
+  assert.ok(reviewedByCommit(DEFAULT_ARTEX.commit.slice(0, 12)), "a 12-char short SHA resolves");
+  assert.equal(reviewedByCommit("deadbeefdeadbeef"), null);
+  assert.equal(reviewedByCommit("0000"), null, "too short to match");
+  for (const r of REVIEWED_ARTEX) assert.match(r.commit, /^[0-9a-f]{40}$/, "reviewed commits are full 40-hex");
+});
+
+test("operation risks: ARTEX build is a reviewed BaaRai fork (default pass, unknown/other-fork fail)", () => {
+  // A fresh plan is pinned to the reviewed fork by default, so the Discover check passes.
+  const byId = (p: OpsecPlan) => Object.fromEntries(runOpsecChecks(p, facts()).map((f) => [f.id, f]));
+  const def = byId(plan())["artex-provenance"];
+  assert.equal(def.status, "pass");
+  assert.match(def.detail, /BaaRai\/ARTEX v0\.7\.3\.1/);
+
+  // An operator may record a specific reviewed commit; a short SHA of it still passes.
+  assert.equal(byId(plan({ artexCommit: DEFAULT_ARTEX.commit.slice(0, 10) }))["artex-provenance"].status, "pass");
+
+  // An unreviewed commit is a high-severity fail.
+  const unknown = byId(plan({ artexCommit: "1234567890abcdef1234567890abcdef12345678" }))["artex-provenance"];
+  assert.equal(unknown.status, "fail");
+  assert.equal(unknown.severity, "high");
+
+  // A different fork is a fail even if the commit string happens to be reviewed.
+  const otherFork = byId(plan({ artexRepo: "someone-else/ARTEX-fork" }))["artex-provenance"];
+  assert.equal(otherFork.status, "fail");
+  assert.match(otherFork.detail, /not the reviewed fork/);
+});
+
+test("validatePlan: artexCommit defaults to the reviewed pin and rejects a non-hex value", () => {
+  const ok = validatePlan({ deconfliction: "notified", clientContact: "c", emergencyContact: "e", declaredEgressIps: ["203.0.113.1"], noiseProfile: "quiet", retentionDays: 30 }, "bob");
+  assert.ok(ok.ok && ok.plan.artexRepo === DEFAULT_ARTEX.repo && ok.plan.artexCommit === DEFAULT_ARTEX.commit);
+  const bad = validatePlan({ deconfliction: "notified", clientContact: "c", emergencyContact: "e", declaredEgressIps: ["203.0.113.1"], noiseProfile: "quiet", retentionDays: 30, artexCommit: "not-a-hash!!" }, "bob");
+  assert.ok(!bad.ok && bad.errors.some((e) => /artexCommit/.test(e)));
 });

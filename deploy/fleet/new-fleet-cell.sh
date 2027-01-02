@@ -313,6 +313,7 @@ cp_research_ip="172.31.20.$((100 + index))"
 env_reset
 env_set CELL_ID "$cell_id"
 env_set ARTEX_SRC '../../../../ARTEX'
+env_set ARTEX_VERSION 'v0.7.3.1'
 env_set ARTEX_UI_PORT "$((18700 + index))"
 env_set CONTROL_PLANE_UI_PORT "$((18800 + index))"
 env_set CELL_WAN_SUBNET "$csb_a.$((csb_b + 2)).$index.0/24"

@@ -134,6 +134,7 @@ $csbA = [int]$csbOctets[0]; $csbB = [int]$csbOctets[1]
 $cellMap = [ordered]@{
     CELL_ID                       = $CellId
     ARTEX_SRC                     = '../../../../ARTEX'
+    ARTEX_VERSION                 = 'v0.7.3.1'
     ARTEX_UI_PORT                 = 18700 + $Index
     CONTROL_PLANE_UI_PORT         = 18800 + $Index
     CELL_WAN_SUBNET               = "$csbA.$($csbB + 2).$Index.0/24"

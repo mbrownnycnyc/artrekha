@@ -562,6 +562,11 @@ export interface OpsecPlan {
   tempoProfile: TempoProfile;
   defenderMonitoring: boolean;
 
+  // --- Supply chain: the reviewed ARTEX build a cell is pinned to (N9). artexCommit is recorded in
+  // the signed plan and checked against the reviewed set (engine/artexProvenance.ts). ---
+  artexRepo: string;
+  artexCommit: string;
+
   updatedBy: string;
   updatedAt: string;
 }

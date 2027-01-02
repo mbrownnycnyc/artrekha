@@ -109,9 +109,12 @@ services:
   artex:
     <<: *hardening
     build:
+      # ARTEX_SRC must be a BaaRai/ARTEX checkout at the reviewed commit (server engine/
+      # artexProvenance.ts; the operation-risk Discover check "artex-provenance" enforces it). Built
+      # from source, never a pulled image.
       context: ${ARTEX_SRC:-../../../../ARTEX}
       args:
-        ARTEX_VERSION: ${ARTEX_VERSION:-dev}
+        ARTEX_VERSION: ${ARTEX_VERSION:-v0.7.3.1}
     image: artex:local
     network_mode: "service:cell-gateway"
     depends_on:

@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import type { EgressMode, NoiseProfile, OpsecFinding, OpsecPlan, OpsecResolution, OpsecReview, TempoProfile, UserAgentPolicy } from "../types.js";
 import { parseIpv4ToInt } from "./scope.js";
+import { DEFAULT_ARTEX, normalizeCommit, reviewedByCommit } from "./artexProvenance.js";
 
 // Gateway ceiling on NEW connections per target IP, per noise profile. Set above ARTEX's own
 // HTTP pacing (2/5/20 rps) so normal tool use fits, while a runaway scan cannot exceed it.
@@ -62,6 +63,13 @@ export function validatePlan(raw: unknown, actor: string): { ok: true; plan: Ops
   }
   const tempoProfile: TempoProfile = TEMPO_PROFILES.includes(r.tempoProfile as TempoProfile) ? (r.tempoProfile as TempoProfile) : "normal";
   const defenderMonitoring = r.defenderMonitoring === true;
+  // Which reviewed ARTEX build this engagement is pinned to. Defaults to the reviewed fork so a
+  // fresh plan is already pinned; an operator may record another commit, which the Discover check
+  // then measures against the reviewed set (engine/artexProvenance.ts).
+  const artexRepo = str(r.artexRepo, 120) || DEFAULT_ARTEX.repo;
+  const artexCommitRaw = str(r.artexCommit, 64);
+  const artexCommit = artexCommitRaw ? normalizeCommit(artexCommitRaw) : DEFAULT_ARTEX.commit;
+  if (artexCommitRaw && !artexCommit) errors.push("artexCommit must be a git commit hash (7-40 hex) or empty");
 
   if (errors.length > 0) return { ok: false, errors };
   return {
@@ -88,6 +96,8 @@ export function validatePlan(raw: unknown, actor: string): { ok: true; plan: Ops
       jitterMaxMs: jitterEnabled ? jitterMaxMs : 0,
       tempoProfile,
       defenderMonitoring,
+      artexRepo,
+      artexCommit,
       updatedBy: actor,
       updatedAt: new Date().toISOString()
     }
@@ -464,6 +474,29 @@ export function runOpsecChecks(plan: OpsecPlan | null, facts: OpsecFacts): Check
           "Static egress bindings match notified/trusted-agent deconfliction.",
           `deconfliction=${plan.deconfliction}`, []));
       }
+    }
+  }
+
+  // 19. Supply chain: the ARTEX build is a reviewed BaaRai/ARTEX commit (N9). Cells build from a
+  // local checkout, never a pulled image; the plan records the commit and it must be one a person
+  // has reviewed. An unknown commit means the cell may be running an unreviewed or backdoored fork.
+  {
+    const reviewed = reviewedByCommit(plan.artexCommit);
+    const isDefaultRepo = plan.artexRepo.trim().toLowerCase() === DEFAULT_ARTEX.repo.toLowerCase();
+    if (reviewed && isDefaultRepo) {
+      out.push(finding("artex-provenance", "ARTEX build is a reviewed fork", "high", "pass",
+        `The cell is pinned to ${reviewed.repo} ${reviewed.version} (${reviewed.commit.slice(0, 12)}), reviewed ${reviewed.reviewedAt}.`,
+        `artexRepo=${plan.artexRepo} artexCommit=${plan.artexCommit.slice(0, 12)}`, []));
+    } else if (!isDefaultRepo) {
+      out.push(finding("artex-provenance", "ARTEX build is a reviewed fork", "high", "fail",
+        `The plan pins ARTEX to '${plan.artexRepo}', not the reviewed fork ${DEFAULT_ARTEX.repo}. Forks diverge in the guard, goal and honeypot-handling code the steering layer depends on.`,
+        `artexRepo=${plan.artexRepo}`,
+        [`Build cells from a ${DEFAULT_ARTEX.repo} checkout at a reviewed commit, never a pulled image.`, "If another fork must be used, review its diff and add it to engine/artexProvenance.ts first."]));
+    } else {
+      out.push(finding("artex-provenance", "ARTEX build is a reviewed fork", "high", "fail",
+        `ARTEX commit ${plan.artexCommit.slice(0, 12) || "(none)"} is not in the reviewed set. A cell may be running an unreviewed or backdoored build.`,
+        `artexRepo=${plan.artexRepo} artexCommit=${plan.artexCommit.slice(0, 12) || "none"}`,
+        ["Build the cell from a reviewed commit (see engine/artexProvenance.ts) and record it here.", "Review the diff for the intended release and add it to the reviewed set before using it."]));
     }
   }
 
