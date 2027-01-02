@@ -480,6 +480,10 @@ export interface OpsecPlan {
   jitterMaxMs: number;
   tempoProfile: TempoProfile;
   defenderMonitoring: boolean;
+  // The reviewed ARTEX build the cell is pinned to (filled by the server from the reviewed default
+  // when a plan does not name one).
+  artexRepo?: string;
+  artexCommit?: string;
   updatedBy: string;
   updatedAt: string;
 }

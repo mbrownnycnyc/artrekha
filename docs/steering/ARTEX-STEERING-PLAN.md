@@ -1,8 +1,10 @@
 # ARTEX steering plan: noise, prompt injection, fake flags and other agent traps
 
-Written 2026-11-28. Scope: how the ARTREKHA fleet steers and constrains ARTEX (BaaRai fork,
-`../ARTEX`) during authorized engagements. The counter-side (a deception platform that does these
-things TO automated attackers) is `../ANTEX`; the two are designed to be run against each other.
+Written 2026-11-28 (ARTEX pin updated 2027-01-02). Scope: how the ARTREKHA fleet steers and
+constrains ARTEX during authorized engagements. The fork is BaaRai/ARTEX, built from the local
+`../ARTEX` checkout and pinned to a reviewed commit (`server/src/engine/artexProvenance.ts`,
+v0.7.3.1; see N9). The counter-side (a deception platform that does these things TO automated
+attackers) is `../ANTEX`; the two are designed to be run against each other.
 
 **Status legend:** BUILT (in this repo, tested) / PLANNED-A (ARTREKHA side) / PLANNED-X (ARTEX Go
 change, upstream PR; no Go toolchain on this workstation, so none of it is written yet).
@@ -82,7 +84,7 @@ Each row: the trap, how ARTEX behaves today (from source), the control, and its 
 | N6 | Cost harvesting / denial of wallet (ATLAS AML.T0034.002) | task/intent token budgets | LiteLLM per-cell virtual key budget + rpm | BUILT (fleet) |
 | N7 | Many agents on one host at once (Sela: up to 8 in parallel) | 3 workers default, configurable | gateway per-IP ceiling binds all of them together; worker count from noise profile (N5) | BUILT (ceiling) / PLANNED-A |
 | N8 | **Escalating around the client's defenders** (Sela: re-used sessions, password resets, WAF allow rule, tunnels around "under attack") | workers are told a block does not exhaust an intent | `defender_response` detector (block pages, disabled accounts, banned IPs) -> no-evasion deny constraint + **pause** for deconfliction (Operation risks contacts) | BUILT |
-| N9 | Supply chain: backdoored ARTEX images and forks (Reddit r/pwnhub, badbyte.io) | n/a | cells build ARTEX from the local `../ARTEX` checkout (never a pulled image); PLANNED: record the ARTEX commit in the signed policy and add a Discover check that it matches a reviewed commit | BUILT (local build) / PLANNED-A |
+| N9 | Supply chain: backdoored ARTEX images and forks (Reddit r/pwnhub, badbyte.io) | n/a | cells build ARTEX from the local `../ARTEX` checkout (never a pulled image); the reviewed fork and commits are pinned in `server/src/engine/artexProvenance.ts` (BaaRai/ARTEX v0.7.3.1), the operation-risk plan records the cell's commit (`artexCommit`), and the Discover check `artex-provenance` fails a commit or fork that is not reviewed | BUILT |
 
 ### 3.2 Prompt injection
 
