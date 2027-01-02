@@ -18,9 +18,11 @@ COPY docker/spiderfoot/start-spiderfoot.sh /usr/local/bin/start-spiderfoot.sh
 RUN sed -i 's/\r$//' /usr/local/bin/start-spiderfoot.sh && chmod 0755 /usr/local/bin/start-spiderfoot.sh
 
 USER spiderfoot
+# Keep every writable path on the data volume: the root filesystem is read-only.
 ENV SPIDERFOOT_DATA=/var/lib/spiderfoot \
     SPIDERFOOT_LOGS=/var/lib/spiderfoot/logs \
-    SPIDERFOOT_CACHE=/var/lib/spiderfoot/cache
+    SPIDERFOOT_CACHE=/var/lib/spiderfoot/cache \
+    HOME=/var/lib/spiderfoot
 EXPOSE 5001
 
 ENTRYPOINT ["/usr/local/bin/start-spiderfoot.sh"]
