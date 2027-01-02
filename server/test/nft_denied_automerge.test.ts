@@ -14,12 +14,12 @@ engagement_id: overlap-lab
 engagement_ttl_minutes: 120
 l3:
   allowed_cidrs:
-    - "172.16.62.20/32"
+    - "172.16.2.20/32"
   excluded_cidrs:
     - "172.16.10.142/32"
-    - "172.16.62.10/32"
+    - "172.16.2.10/32"
   private_target_cidrs:
-    - "172.16.62.20/32"
+    - "172.16.2.20/32"
 l4:
   allowed_ports:
     - { proto: tcp, port: 8080 }
@@ -33,7 +33,7 @@ const opts: PolicyRenderOptions = {
   targetRate: { perSecond: 5, burst: 10 }
 };
 
-const endpoints = [{ ip: "172.16.62.20", proto: "tcp" as const, port: 8080 }];
+const endpoints = [{ ip: "172.16.2.20", proto: "tcp" as const, port: 8080 }];
 
 function deniedSet(text: string): string {
   const m = text.match(/set denied_cidrs \{[\s\S]*?\n {2}\}/);
